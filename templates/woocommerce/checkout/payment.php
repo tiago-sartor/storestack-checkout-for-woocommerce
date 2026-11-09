@@ -56,9 +56,9 @@ if ( ! wp_doing_ajax() ) {
 		<?php do_action( 'woocommerce_review_order_before_submit' ); ?>
 
 		<!-- Action Row (Return to Cart & Pay Now) -->
-		<div class="mt-8 flex flex-col-reverse items-center justify-between gap-4 border-t border-neutral-200/60 pt-4 sm:flex-row">
+		<div class="mt-8 flex flex-col-reverse items-center justify-between gap-4 sm:flex-row">
 			<a
-				class="mr-1.5 flex w-full items-center justify-center gap-1.5 py-2.5 text-center text-sm font-medium text-neutral-600 transition-colors hover:text-neutral-900 sm:w-auto sm:justify-start sm:text-left"
+				class="mr-1.5 flex w-full items-center justify-center gap-1.5 py-2.5 text-center text-[13px] font-medium text-neutral-600 transition-colors hover:text-neutral-900 sm:w-auto sm:justify-start sm:text-left"
 				href="<?php echo esc_url( wc_get_cart_url() ); ?>"
 				role="button">
 				<svg class="size-4 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">

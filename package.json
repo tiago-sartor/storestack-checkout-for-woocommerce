@@ -9,21 +9,15 @@
     "type": "module",
     "devDependencies": {
         "esbuild": "^0.28.2",
-        "tailwindcss": "^4.3.3",
-        "@tailwindcss/cli": "^4.3.3",
-        "webpack": "^5.111.1",
-        "webpack-cli": "^7.2.3"
+        "tailwindcss": "^4.3.4",
+        "@tailwindcss/cli": "^4.3.4"
     },
     "scripts": {
-        "dev": "npm run dev:webpack && npm run dev:tailwind",
-        "build": "npm run build:tailwind && npm run build:ts && npm run build:webpack",
+        "build": "npm run build:tailwind && npm run build:ts && npm run build:js",
         "build:js": "esbuild src/ts/index.ts --bundle --minify --outfile=assets/js/checkout.js --target=es2022",
-        "typecheck": "tsc --noEmit",
         "build:ts": "tsc -p tsconfig.json",
         "dev:tailwind": "npx @tailwindcss/cli -i ./src/input.css -o ./assets/css/frontend.css --watch",
         "build:tailwind": "npx @tailwindcss/cli -i ./src/input.css -o ./assets/css/frontend.css",
-        "dev:webpack": "webpack --mode development --watch; ",
-        "build:webpack": "webpack --mode production",
         "upgrade-dependencies": "npx npm-check-updates -u && npm install"
     }
 }

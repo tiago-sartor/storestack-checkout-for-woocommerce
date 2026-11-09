@@ -11,6 +11,9 @@
 
 declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
+
+$sscfw_settings = get_option('sscfw_settings', array());
+$sscfw_coupons_enabled = (is_array($sscfw_settings) && ! empty($sscfw_settings['enable_coupons'])) ? (string) $sscfw_settings['enable_coupons'] : 'yes';
 ?>
 
 <div class="shop_table woocommerce-checkout-review-order-table">
@@ -83,8 +86,8 @@ defined( 'ABSPATH' ) || exit;
 
 	</ul>
 
-	<!-- Coupon Input (always visible) -->
-	<?php if ( wc_coupons_enabled() ) : ?>
+	<!-- Coupon Input Section -->
+	<?php if ( wc_coupons_enabled() && 'yes' === $sscfw_coupons_enabled ) : ?>
 		<div class="py-4">
 			<div class="flex gap-2.5">
 				<div class="relative flex-1">

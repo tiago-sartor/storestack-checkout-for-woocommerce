@@ -39,6 +39,7 @@ if ( apply_filters( 'woocommerce_checkout_show_terms', true ) && function_exists
 						<abbr class="required text-red-600 no-underline" title="<?php esc_attr_e( 'required', 'woocommerce' ); ?>">*</abbr>
 					</span>
 				</label>
+				<span class="field-error mt-1.5 ml-0.5 block text-xs font-medium text-red-600" data-error-for="terms" hidden aria-hidden="true"></span>
 				<input type="hidden" name="terms-field" value="1" />
 			</p>
 		<?php endif; ?>

@@ -99,6 +99,11 @@ class Checkout {
 	 * @return bool Whether the custom checkout template should be used.
 	 */
 	private function is_checkout_page(): bool {
+		$settings = get_option( 'sscfw_settings', array() );
+		if ( is_array( $settings ) && isset( $settings['enabled'] ) && 'no' === $settings['enabled'] ) {
+			return false;
+		}
+
 		// Check if the current page is the WooCommerce checkout page, but not the "Order Received" (Thank You) or "Pay" endpoints.
 		if ( ! is_checkout() || is_order_received_page() || is_checkout_pay_page() ) {
 			return false;

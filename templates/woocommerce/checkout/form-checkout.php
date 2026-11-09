@@ -19,9 +19,23 @@ if ( ! $checkout->is_registration_enabled() && $checkout->is_registration_requir
 	echo esc_html( apply_filters( 'woocommerce_checkout_must_be_logged_in_message', __( 'You must be logged in to checkout.', 'woocommerce' ) ) );
 	return;
 }
+
+$default_footer_template = SSCFW_PLUGIN_PATH . 'templates/footer.php';
+
+/**
+ * Filters the path used to render the checkout footer template.
+ *
+ * @since 1.0.0
+ *
+ * @param string $template_path Path to the template file.
+ */
+$filtered_footer_template = apply_filters('storestack_checkout_footer_template', $default_footer_template);
+
+$sscfw_settings = get_option('sscfw_settings', array());
+$order_notes_enabled = (is_array($sscfw_settings) && ! empty($sscfw_settings['enable_order_notes'])) ? (string) $sscfw_settings['enable_order_notes'] : 'yes';
 ?>
 
-<form class="checkout woocommerce-checkout pb-16" name="checkout" action="<?php echo esc_url( wc_get_checkout_url() ); ?>" method="post" enctype="multipart/form-data" aria-label="<?php echo esc_attr__( 'Checkout', 'woocommerce' ); ?>">
+<form class="checkout woocommerce-checkout" name="checkout" action="<?php echo esc_url( wc_get_checkout_url() ); ?>" method="post" enctype="multipart/form-data" aria-label="<?php echo esc_attr__( 'Checkout', 'woocommerce' ); ?>">
 
 	<div class="relative grid grid-cols-1 lg:grid-cols-2 lg:items-start">
 
@@ -87,13 +101,17 @@ if ( ! $checkout->is_registration_enabled() && $checkout->is_registration_requir
 
 				<?php endif; ?>
 
-				<div class="woocommerce-additional-fields">
-					<?php wc_get_template( 'checkout/additional-fields.php', array( 'checkout' => WC()->checkout() ) ); ?>
-				</div>
+                <?php if ( 'yes' === $order_notes_enabled ) : ?>
+					<div class="woocommerce-additional-fields">
+						<?php wc_get_template( 'checkout/additional-fields.php', array( 'checkout' => WC()->checkout() ) ); ?>
+					</div>
+				<?php endif; ?>
 
 				<div>
 					<?php woocommerce_checkout_payment(); ?>
 				</div>
+
+                <?php require_once file_exists($filtered_footer_template) ? $filtered_footer_template : $default_footer_template; ?>
 			</div>
 		</div>
 

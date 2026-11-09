@@ -39,6 +39,11 @@ class ThankYou {
 			return $template;
 		}
 
+		$settings = get_option( 'sscfw_settings', array() );
+		if ( is_array( $settings ) && isset( $settings['enabled'] ) && 'no' === $settings['enabled'] ) {
+			return $template;
+		}
+
 		/**
 		 * Filters the override template for the 'Thank You' page.
 		 *

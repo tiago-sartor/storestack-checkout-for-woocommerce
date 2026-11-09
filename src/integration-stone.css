@@ -1,5 +1,44 @@
+.payment_methods .form-row:not([data-pagarme-element="fields-cc-data"] .form-row) {
+    @apply relative rounded-lg border border-neutral-300 bg-white mt-4;
+
+    /* Base label */
+    & label {
+        @apply pointer-events-none absolute top-3.5 left-3.5 z-10 block! text-sm! text-neutral-500 transition-all duration-200 ease-in-out select-none;
+    }
+
+    /* Floating label state: active on focus, input value, autofill, OR if it contains a select */
+    &:focus-within label,
+    &:has(input:not(:placeholder-shown)) label,
+    &:has(input:-webkit-autofill) label,
+    &:has(select) label {
+        @apply top-1.25 text-[11px]! font-medium;
+    }
+
+    /* Text input elements */
+    & input {
+        @apply h-12! w-full! bg-transparent px-3.5! pb-0! text-sm! text-neutral-900 transition-all duration-200 ease-in-out focus:outline-none;
+    }
+
+    &:focus-within input,
+    &:has(input:not(:placeholder-shown)) input,
+    &:has(input:-webkit-autofill) input {
+        @apply pt-4!;
+    }
+
+    /* Select elements */
+    & select {
+        @apply h-12! w-full! cursor-pointer appearance-none bg-transparent px-3.5! pb-0! pt-4! text-sm! text-neutral-900 focus:outline-none;
+    }
+
+    /* Custom dropdown arrow only for select elements */
+    &:has(select)::after {
+        @apply pointer-events-none absolute top-0 right-2 h-full w-5.5 bg-neutral-600 mask-center mask-no-repeat content-[""];
+        mask-image: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGZpbGw9Im5vbmUiIHZpZXdCb3g9IjAgMCAyNCAyNCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZT0iY3VycmVudENvbG9yIiBjbGFzcz0ic2l6ZS02Ij4NCiAgPHBhdGggc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkPSJNOC4yNSAxNSAxMiAxOC43NSAxNS43NSAxNW0tNy41LTZMMTIgNS4yNSAxNS43NSA5IiAvPg0KPC9zdmc+DQo=);
+    }
+}
+
 [data-pagarme-element="fields-cc-data"] {
-    @apply flex flex-wrap divide-x divide-y divide-neutral-300 overflow-clip rounded-xl border border-neutral-300 bg-white;
+    @apply mt-4 flex flex-wrap divide-x divide-y divide-neutral-300 overflow-clip rounded-xl border border-neutral-300 bg-white;
 
     .form-row {
         @apply relative;
@@ -23,19 +62,32 @@
     }
 }
 
-.form-row:has(> select[id^="pagarme"]) {
-    @apply relative rounded-lg border border-neutral-300 bg-white mt-4;
-
-    &::after {
-        @apply pointer-events-none absolute top-0 right-2 h-full w-5.5 bg-neutral-600 mask-center mask-no-repeat content-[""];
-        mask-image: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGZpbGw9Im5vbmUiIHZpZXdCb3g9IjAgMCAyNCAyNCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZT0iY3VycmVudENvbG9yIiBjbGFzcz0ic2l6ZS02Ij4NCiAgPHBhdGggc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkPSJNOC4yNSAxNSAxMiAxOC43NSAxNS43NSAxNW0tNy41LTZMMTIgNS4yNSAxNS43NSA5IiAvPg0KPC9zdmc+DQo=);
+.payment_method_woo-pagarme-payments-billet,
+.payment_method_woo-pagarme-payments-pix {
+    & p:has(img.logo) {
+        @apply mt-3;
     }
-        
-    & label {
-        @apply pointer-events-none absolute top-1.25 left-3.5 z-10 block! text-[11px]! font-medium text-neutral-500 transition-all duration-200 ease-in-out select-none;
-    }     
-    
-    & select {
-        @apply h-12! w-full! cursor-pointer appearance-none bg-transparent px-3.5! pb-0! pt-4! text-sm! text-neutral-900 focus:outline-none;
+}
+
+
+
+.payment_method_woo-pagarme-payments-2_cards {
+
+    & #pagarme-fieldset-2_cards-1,
+    & #pagarme-fieldset-2_cards-2 {
+        @apply rounded-lg border border-neutral-200 bg-white p-3 sm:p-4 shadow-md;
+    }
+
+    & #pagarme-fieldset-2_cards-2 {
+        @apply mt-4;
+    }
+
+    & h4 {
+        @apply flex items-center gap-2 text-base font-semibold text-neutral-900;
+    }
+
+    & h4::after {
+        @apply pointer-events-none size-6 bg-neutral-600 mask-contain mask-center mask-no-repeat content-[""];
+        mask-image: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGZpbGw9Im5vbmUiIHZpZXdCb3g9IjAgMCAyNCAyNCIgc3Ryb2tlLXdpZHRoPSIxLjI1IiBzdHJva2U9ImN1cnJlbnRDb2xvciI+DQogIDxwYXRoIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTIuMjUgOC4yNWgxOS41TTIuMjUgOWgxOS41bS0xNi41IDUuMjVoNm0tNiAyLjI1aDNtLTMuNzUgM2gxNWEyLjI1IDIuMjUgMCAwIDAgMi4yNS0yLjI1VjYuNzVBMi4yNSAyLjI1IDAgMCAwIDE5LjUgNC41aC0xNWEyLjI1IDIuMjUgMCAwIDAtMi4yNSAyLjI1djEwLjVBMi4yNSAyLjI1IDAgMCAwIDQuNSAxOS41WiIgLz4NCjwvc3ZnPg0K);
     }
 }
