@@ -9,8 +9,8 @@
     "type": "module",
     "devDependencies": {
         "esbuild": "^0.28.2",
-        "tailwindcss": "^4.3.4",
-        "@tailwindcss/cli": "^4.3.4"
+        "tailwindcss": "^4.3.5",
+        "@tailwindcss/cli": "^4.3.5"
     },
     "scripts": {
         "build": "npm run build:tailwind && npm run build:ts && npm run build:js",

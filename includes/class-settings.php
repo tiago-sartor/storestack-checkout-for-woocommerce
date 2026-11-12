@@ -94,9 +94,9 @@ class Settings {
 			'primary_text_color'  => '#ffffff',
 			'accent_color'        => '#262626',
 			'link_color'          => '#0084d1',
+            'link_hover'          => '#005289',
 			'header_bg_color'     => '#171717',
 			'header_text_color'   => '#ffffff',
-			'footer_bg_color'     => '#fafafa',
 			'footer_text_color'   => '#737373',
 			'button_radius'       => '6px',
 			'input_radius'        => '6px',
@@ -107,7 +107,7 @@ class Settings {
 			'enable_order_notes'       => 'yes',
             'enable_privacy_policy'    => 'yes',
             'enable_terms_conditions'  => 'yes',
-            'terms_conditions_default' => 'no',
+            'terms_conditions_checked_default' => 'no',
 
 			// Thank You Page.
 			'thankyou_title'      => '',
@@ -258,9 +258,9 @@ class Settings {
 			'primary_text_color',
 			'accent_color',
 			'link_color',
+            'link_hover',
 			'header_bg_color',
 			'header_text_color',
-			'footer_bg_color',
 			'footer_text_color',
 		);
 		foreach ( $color_keys as $ck ) {
@@ -294,7 +294,7 @@ class Settings {
 		$sanitized['enable_order_notes']       = isset( $raw['enable_order_notes'] ) && 'yes' === $raw['enable_order_notes'] ? 'yes' : 'no';
 		$sanitized['enable_privacy_policy']    = isset( $raw['enable_privacy_policy'] ) && 'yes' === $raw['enable_privacy_policy'] ? 'yes' : 'no';
 		$sanitized['enable_terms_conditions']  = isset( $raw['enable_terms_conditions'] ) && 'yes' === $raw['enable_terms_conditions'] ? 'yes' : 'no';
-		$sanitized['terms_conditions_default'] = isset( $raw['terms_conditions_default'] ) && 'yes' === $raw['terms_conditions_default'] ? 'yes' : 'no';
+		$sanitized['terms_conditions_checked_default'] = isset( $raw['terms_conditions_checked_default'] ) && 'yes' === $raw['terms_conditions_checked_default'] ? 'yes' : 'no';
 
 		// Thank You page fields.
 		$sanitized['thankyou_title']     = isset( $raw['thankyou_title'] ) ? sanitize_text_field( (string) $raw['thankyou_title'] ) : $existing['thankyou_title'];
@@ -718,7 +718,7 @@ class Settings {
 					</div>
 				</div>
 
-				<div class="sscfw-field-row sscfw-field-row-full">
+				<div class="sscfw-field-row sscfw-field-row-full" <?php echo 'yes' === $settings['enable_footer_text'] ? '' : 'style="display: none;"'; ?>>
 					<div class="sscfw-field-label-col">
 						<label for="sscfw_footer_text" class="sscfw-label"><?php echo esc_html__( 'Custom Footer Content', 'storestack-checkout-for-woocommerce' ); ?></label>
 						<p class="sscfw-desc"><?php echo esc_html__( 'Leave empty to display default copyright notice. Basic HTML tags (a, strong, em, span, p) are permitted.', 'storestack-checkout-for-woocommerce' ); ?></p>
@@ -799,6 +799,16 @@ class Settings {
 							<input type="text" id="sscfw_link_color" name="sscfw_settings[link_color]" value="<?php echo esc_attr( $settings['link_color'] ); ?>" data-default-color="<?php echo esc_attr( $defaults['link_color'] ); ?>" class="sscfw-color-picker">
 						</div>
 					</div>
+
+                    <!-- Link Hover -->
+					<div class="sscfw-color-card">
+						<div class="sscfw-color-preview-chip" style="background-color: <?php echo esc_attr( $settings['link_hover'] ); ?>;"></div>
+						<div class="sscfw-color-card-info">
+							<label for="sscfw_link_hover" class="sscfw-color-label"><?php echo esc_html__( 'Link Hover', 'storestack-checkout-for-woocommerce' ); ?></label>
+							<span class="sscfw-color-desc"><?php echo esc_html__( 'Text hyperlinks hover state', 'storestack-checkout-for-woocommerce' ); ?></span>
+							<input type="text" id="sscfw_link_hover" name="sscfw_settings[link_hover]" value="<?php echo esc_attr( $settings['link_hover'] ); ?>" data-default-color="<?php echo esc_attr( $defaults['link_hover'] ); ?>" class="sscfw-color-picker">
+						</div>
+					</div>
 				</div>
 			</div>
 		</div>
@@ -833,22 +843,12 @@ class Settings {
 						</div>
 					</div>
 
-					<!-- Footer BG -->
-					<div class="sscfw-color-card">
-						<div class="sscfw-color-preview-chip" style="background-color: <?php echo esc_attr( $settings['footer_bg_color'] ); ?>;"></div>
-						<div class="sscfw-color-card-info">
-							<label for="sscfw_footer_bg_color" class="sscfw-color-label"><?php echo esc_html__( 'Footer Background', 'storestack-checkout-for-woocommerce' ); ?></label>
-							<span class="sscfw-color-desc"><?php echo esc_html__( 'Bottom section background', 'storestack-checkout-for-woocommerce' ); ?></span>
-							<input type="text" id="sscfw_footer_bg_color" name="sscfw_settings[footer_bg_color]" value="<?php echo esc_attr( $settings['footer_bg_color'] ); ?>" data-default-color="<?php echo esc_attr( $defaults['footer_bg_color'] ); ?>" class="sscfw-color-picker">
-						</div>
-					</div>
-
 					<!-- Footer Text -->
 					<div class="sscfw-color-card">
 						<div class="sscfw-color-preview-chip" style="background-color: <?php echo esc_attr( $settings['footer_text_color'] ); ?>;"></div>
 						<div class="sscfw-color-card-info">
 							<label for="sscfw_footer_text_color" class="sscfw-color-label"><?php echo esc_html__( 'Footer Text', 'storestack-checkout-for-woocommerce' ); ?></label>
-							<span class="sscfw-color-desc"><?php echo esc_html__( 'Footer copy & links', 'storestack-checkout-for-woocommerce' ); ?></span>
+							<span class="sscfw-color-desc"><?php echo esc_html__( 'Footer text color', 'storestack-checkout-for-woocommerce' ); ?></span>
 							<input type="text" id="sscfw_footer_text_color" name="sscfw_settings[footer_text_color]" value="<?php echo esc_attr( $settings['footer_text_color'] ); ?>" data-default-color="<?php echo esc_attr( $defaults['footer_text_color'] ); ?>" class="sscfw-color-picker">
 						</div>
 					</div>
@@ -958,7 +958,7 @@ class Settings {
 				<div class="sscfw-field-row">
 					<div class="sscfw-field-label-col">
 						<label for="sscfw_enable_terms_conditions" class="sscfw-label"><?php echo esc_html__( 'Show Terms and Conditions Checkbox', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo wp_kses_post(__( 'Customers will be required to accept the terms and conditions before completing their purchase. You must assign a "Terms and Conditions" page in WooCommerce → Settings → Advanced (or <a href="/wp-admin/admin.php?page=wc-settings&tab=advanced">click here</a>).', 'storestack-checkout-for-woocommerce' )); ?></p>
+						<p class="sscfw-desc"><?php echo wp_kses_post(__( 'Customers will be required to accept the terms and conditions before completing their purchase. You must create and assign a "Terms and Conditions" page in WooCommerce → Settings → Advanced (or <a href="/wp-admin/admin.php?page=wc-settings&tab=advanced">click here</a>).', 'storestack-checkout-for-woocommerce' )); ?></p>
 					</div>
 					<div class="sscfw-field-control-col">
 						<label class="sscfw-switch">
@@ -969,14 +969,14 @@ class Settings {
 				</div>
 
                 <!-- Check Terms and Conditions by Default -->
-				<div class="sscfw-field-row">
+				<div class="sscfw-field-row sscfw-field-row-indented" <?php echo 'yes' === $settings['enable_terms_conditions'] ? '' : 'style="display: none;"'; ?>>
 					<div class="sscfw-field-label-col">
-						<label for="sscfw_terms_conditions_default" class="sscfw-label"><?php echo esc_html__( 'Check Terms and Conditions by Default', 'storestack-checkout-for-woocommerce' ); ?></label>
+						<label for="sscfw_terms_conditions_checked_default" class="sscfw-label"><?php echo esc_html__( 'Check Terms and Conditions by Default', 'storestack-checkout-for-woocommerce' ); ?></label>
 						<p class="sscfw-desc"><?php echo wp_kses_post(__( 'The terms and conditions checkbox will be pre-checked when the customer reaches the checkout page.', 'storestack-checkout-for-woocommerce' )); ?></p>
 					</div>
 					<div class="sscfw-field-control-col">
 						<label class="sscfw-switch">
-							<input type="checkbox" id="sscfw_terms_conditions_default" name="sscfw_settings[terms_conditions_default]" value="yes" <?php checked( $settings['terms_conditions_default'], 'yes' ); ?>>
+							<input type="checkbox" id="sscfw_terms_conditions_checked_default" name="sscfw_settings[terms_conditions_checked_default]" value="yes" <?php checked( $settings['terms_conditions_checked_default'], 'yes' ); ?>>
 							<span class="sscfw-slider"></span>
 						</label>
 					</div>
@@ -1072,10 +1072,10 @@ class Settings {
 					<div class="sscfw-selectors-grid">
 						<code>.storestack-checkout-header</code>
 						<code>.storestack-checkout-footer</code>
-						<code>.sscfw-payment-method</code>
+						<code>.checkout-order-summary-details</code>
+						<code>#coupon_code</code>
+						<code>.wc_payment_method</code>
 						<code>#place_order</code>
-						<code>.storestack-coupon-form</code>
-						<code>.storestack-order-review</code>
 					</div>
 				</div>
 			</div>

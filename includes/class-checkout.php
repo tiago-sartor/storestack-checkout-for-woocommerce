@@ -34,6 +34,9 @@ class Checkout {
 
 		add_filter( 'woocommerce_form_field', array( $this, 'add_error_message_to_form_field' ), 10, 2 );
 
+        // Check terms and conditions by default if enabled in settings.
+        add_filter( 'woocommerce_terms_is_checked_default', array( $this, 'terms_conditions_checked_default' ) );
+
 		// Disable product variation attributes in product titles on the checkout page.
 		add_filter( 'woocommerce_product_variation_title_include_attributes', '__return_false' );
 
@@ -188,24 +191,33 @@ class Checkout {
 			return $field;
 		}
 
-		// Add a <p> element for displaying error messages.
+		// Add a <span> element for displaying error messages.
 		$error_html = sprintf(
 			'<span class="field-error mt-1.5 ml-0.5 block text-xs font-medium text-red-600" data-error-for="%1$s" hidden aria-hidden="true"></span>',
 			esc_attr( $key )
 		);
 
-		// If the field wrapper ends with </p>, insert the error before it closes.
+		// Insert our element before the closing </p> of the field wrapper.
 		if ( str_ends_with( rtrim( $field ), '</p>' ) ) {
 			return substr_replace( rtrim( $field ), $error_html . '</p>', -4 );
 		}
 
-		// Fallback: append inside if wrapped in </div> or just append.
-		if ( str_ends_with( rtrim( $field ), '</div>' ) ) {
-			return substr_replace( rtrim( $field ), $error_html . '</div>', -6 );
-		}
-
 		return $field . $error_html;
 	}
+
+    /**
+     * Set the default state of the terms and conditions checkbox.
+     *
+     * @param bool $is_checked The current state of the checkbox.
+     * @return bool The updated state of the checkbox.
+     */
+    public function terms_conditions_checked_default( bool $is_checked ): bool {
+        $settings = get_option( 'sscfw_settings', array() );
+        if ( is_array( $settings ) && isset( $settings['enable_terms_conditions'], $settings['terms_conditions_checked_default'] ) ) {
+            return 'yes' === $settings['enable_terms_conditions'] && 'yes' === $settings['terms_conditions_checked_default'];
+        }
+        return $is_checked;
+    }
 
 	/**
 	 * Enqueue checkout assets and remove conflicting theme styles.

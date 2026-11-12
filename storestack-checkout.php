@@ -13,7 +13,7 @@
  * Tested up to:         7.1
  * Requires Plugins:     woocommerce
  * WC requires at least: 10.0
- * WC tested up to:      11.1
+ * WC tested up to:      11.2
  * Requires PHP:         8.2
  *
  * @package StoreStackCheckoutForWooCommerce

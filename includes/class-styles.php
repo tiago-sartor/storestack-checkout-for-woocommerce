@@ -49,9 +49,9 @@ class Styles {
 			'primary_text_color'  => '#ffffff',
 			'accent_color'        => '#262626',
 			'link_color'          => '#0084d1',
+			'link_hover'          => '#005289',
 			'header_bg_color'     => '#171717',
 			'header_text_color'   => '#ffffff',
-			'footer_bg_color'     => '#fafafa',
 			'footer_text_color'   => '#737373',
 			'button_radius'       => '6px',
 			'input_radius'        => '6px',
@@ -98,9 +98,9 @@ class Styles {
 		$primary_text_color  = sanitize_hex_color( (string) $settings['primary_text_color'] ) ?? '';
 		$accent_color        = sanitize_hex_color( (string) $settings['accent_color'] ) ?? '';
 		$link_color          = sanitize_hex_color( (string) $settings['link_color'] ) ?? '';
+		$link_hover          = sanitize_hex_color( (string) $settings['link_hover'] ) ?? '';
 		$header_bg_color     = sanitize_hex_color( (string) $settings['header_bg_color'] ) ?? '';
 		$header_text_color   = sanitize_hex_color( (string) $settings['header_text_color'] ) ?? '';
-		$footer_bg_color     = sanitize_hex_color( (string) $settings['footer_bg_color'] ) ?? '';
 		$footer_text_color   = sanitize_hex_color( (string) $settings['footer_text_color'] ) ?? '';
 
 		// Sanitize dimensions.
@@ -117,10 +117,10 @@ class Styles {
 			--sscfw-primary-hover-color: <?php echo esc_attr( $primary_hover_color ); ?>;
 			--sscfw-primary-text-color: <?php echo esc_attr( $primary_text_color ); ?>;
 			--sscfw-accent-color: <?php echo esc_attr( $accent_color ); ?>;
-			--sscfw-link-color: <?php echo esc_attr( $link_color ); ?>;
+			--sscfw-link-color: <?php echo esc_attr( $link_color ); ?>;            
+			--sscfw-link-hover: <?php echo esc_attr( $link_hover ); ?>;
 			--sscfw-header-bg: <?php echo esc_attr( $header_bg_color ); ?>;
 			--sscfw-header-text-color: <?php echo esc_attr( $header_text_color ); ?>;
-			--sscfw-footer-bg: <?php echo esc_attr( $footer_bg_color ); ?>;
 			--sscfw-footer-text-color: <?php echo esc_attr( $footer_text_color ); ?>;
 			--sscfw-button-radius: <?php echo esc_attr( $button_radius ); ?>;
 			--sscfw-input-radius: <?php echo esc_attr( $input_radius ); ?>;
@@ -128,71 +128,52 @@ class Styles {
 
 		/* Header customization */
 		.storestack-checkout-header {
-			background-color: var(--sscfw-header-bg) !important;
-			color: var(--sscfw-header-text-color) !important;
+			background-color: var(--sscfw-header-bg);
+			color: var(--sscfw-header-text-color);
 		}
 
 		.storestack-checkout-header a,
-		.storestack-checkout-header svg,
-		.storestack-checkout-header span {
+		.storestack-checkout-header svg {
 			color: var(--sscfw-header-text-color) !important;
 		}
 
 		/* Footer customization */
-		footer.storestack-checkout-footer,
-		footer.bg-neutral-50 {
-			background-color: var(--sscfw-footer-bg) !important;
-			color: var(--sscfw-footer-text-color) !important;
-		}
-
-		footer.bg-neutral-50 a,
-		footer.bg-neutral-50 ul,
-		footer.bg-neutral-50 div {
+		.storestack-checkout-footer {
 			color: var(--sscfw-footer-text-color);
 		}
 
 		/* Primary action button (Place Order / Submit) */
-		.woocommerce-checkout #place_order,
-		.woocommerce-checkout button[type="submit"].button.alt,
-		.storestack-checkout-button-primary {
-			background-color: var(--sscfw-primary-color) !important;
-			color: var(--sscfw-primary-text-color) !important;
-			border-radius: var(--sscfw-button-radius) !important;
+        .storestack-checkout-button-primary {
+			background-color: var(--sscfw-primary-color);
+			color: var(--sscfw-primary-text-color);
+			border-radius: var(--sscfw-button-radius);
 		}
 
-		.woocommerce-checkout #place_order:hover,
-		.woocommerce-checkout button[type="submit"].button.alt:hover,
 		.storestack-checkout-button-primary:hover {
-			background-color: var(--sscfw-primary-hover-color) !important;
+			background-color: var(--sscfw-primary-hover-color);
 		}
 
 		/* Form inputs and controls */        
-		/** .woocommerce-checkout input[type="text"],
-		.woocommerce-checkout input[type="tel"],
-		.woocommerce-checkout input[type="email"],
-		.woocommerce-checkout select,
-		.woocommerce-checkout textarea {
+		.form-row input,
+		.form-row select,
+		.form-row textarea {
 			border-radius: var(--sscfw-input-radius);
 		}
 
-		.woocommerce-checkout input[type="text"]:focus,
-		.woocommerce-checkout input[type="tel"]:focus,
-		.woocommerce-checkout input[type="email"]:focus,
-		.woocommerce-checkout select:focus,
-		.woocommerce-checkout textarea:focus {
+		.form-row input:focus,
+		.form-row select:focus,
+		.form-row textarea:focus {
 			border-color: var(--sscfw-accent-color);
 			outline-color: var(--sscfw-accent-color);
-		} **/
+		}
 
 		/* Links */
-		.woocommerce-checkout a:not(.button),
-		.woocommerce-terms-and-conditions-wrapper a {
+		.woocommerce-checkout a:not(.button) {
 			color: var(--sscfw-link-color);
 		}
 
-		.woocommerce-checkout a:not(.button):hover,
-		.woocommerce-terms-and-conditions-wrapper a:hover {
-			filter: brightness(0.8);
+		.woocommerce-checkout a:not(.button):hover {
+			color: var(--sscfw-link-hover);
 		}
 
 		<?php if ( ! empty( $custom_css ) ) : ?>
