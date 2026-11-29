@@ -2,15 +2,12 @@
 /**
  * Checkout login form
  *
- * This template can be overridden by copying it to yourtheme/woocommerce/checkout/form-login.php.
- *
  * @see https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
  * @version 10.0.0
  */
 
 declare(strict_types=1);
-
 defined( 'ABSPATH' ) || exit;
 
 
@@ -51,7 +48,7 @@ if ( ! $registration_at_checkout && ! $login_reminder_at_checkout ) {
 		<div class="checkout-fields-flow mb-8 flex flex-wrap gap-3">
 			<p class="form-row form-row-wide checkout-form-field">
 				<label for="username">
-					E-mail
+					<?php esc_html_e( 'Email', 'woocommerce' ); ?>
 				</label>
 				<span class="woocommerce-input-wrapper">
 					<input

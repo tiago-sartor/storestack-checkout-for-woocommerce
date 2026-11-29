@@ -80,39 +80,41 @@ class Settings {
 	public function get_default_settings(): array {
 		return array(
 			// General.
-			'checkout_enabled'    => 'yes',
-            'thankyou_enabled'    => 'yes',            
-			'header_logo'         => '',
-			'header_title'        => '',
-			'checkout_badge_text' => '',
-			'footer_text'         => '',
-            'enable_footer_text'  => 'yes',
+			'checkout_enabled'          => 'yes',
+			'thankyou_enabled'          => 'yes',
+			'header_logo'               => '',
+			'header_title'              => '',
+			'checkout_badge_text'       => '',
+			'footer_text'               => '',
+			'enable_footer_text'        => 'yes',
 
 			// Design & Colors.
-			'primary_color'       => '#171717',
-			'primary_hover_color' => '#404040',
-			'primary_text_color'  => '#ffffff',
-			'accent_color'        => '#262626',
-			'link_color'          => '#0084d1',
-            'link_hover'          => '#005289',
-			'header_bg_color'     => '#171717',
-			'header_text_color'   => '#ffffff',
-			'footer_text_color'   => '#737373',
-			'button_radius'       => '6px',
-			'input_radius'        => '6px',
-			'custom_css'          => '',
+			'primary_color'             => '#171717',
+			'primary_hover_color'       => '#404040',
+			'primary_text_color'        => '#ffffff',
+			'accent_color'              => '#262626',
+			'link_color'                => '#0084d1',
+			'link_hover'                => '#005289',
+			'header_bg_color'           => '#171717',
+			'header_text_color'         => '#ffffff',
+			'footer_text_color'         => '#737373',
+			'button_radius'             => '6px',
+			'input_radius'              => '6px',
+			'custom_css'                => '',
 
 			// Checkout Experience.
-			'enable_coupons'           => 'yes',
-			'enable_order_notes'       => 'yes',
-            'enable_privacy_policy'    => 'yes',
-            'enable_terms_conditions'  => 'yes',
-            'terms_conditions_checked_default' => 'no',
+			'enable_coupons'            => 'yes',
+			'enable_order_notes'        => 'yes',
+			'enable_privacy_policy'     => 'yes',
+			'enable_terms_conditions'   => 'yes',
+			'terms_is_checked_default'  => 'no',
 
 			// Thank You Page.
-			'thankyou_title'      => '',
-			'thankyou_message'    => '',
-			'show_order_details'  => 'yes',
+			'thankyou_title'            => '',
+			'thankyou_message'          => '',
+			'enable_thankyou_message'   => 'no',
+			'order_info_message'        => '',
+			'enable_order_info_message' => 'yes',
 		);
 	}
 
@@ -244,7 +246,7 @@ class Settings {
 
 		// General fields.
 		$sanitized['checkout_enabled']    = isset( $raw['checkout_enabled'] ) && 'yes' === $raw['checkout_enabled'] ? 'yes' : 'no';
-        $sanitized['thankyou_enabled']    = isset( $raw['thankyou_enabled'] ) && 'yes' === $raw['thankyou_enabled'] ? 'yes' : 'no';
+		$sanitized['thankyou_enabled']    = isset( $raw['thankyou_enabled'] ) && 'yes' === $raw['thankyou_enabled'] ? 'yes' : 'no';
 		$sanitized['header_logo']         = ( isset( $raw['header_logo'] ) && absint( $raw['header_logo'] ) > 0 ) ? absint( $raw['header_logo'] ) : '';
 		$sanitized['header_title']        = isset( $raw['header_title'] ) ? sanitize_text_field( (string) $raw['header_title'] ) : $existing['header_title'];
 		$sanitized['checkout_badge_text'] = isset( $raw['checkout_badge_text'] ) ? sanitize_text_field( (string) $raw['checkout_badge_text'] ) : $existing['checkout_badge_text'];
@@ -258,14 +260,14 @@ class Settings {
 			'primary_text_color',
 			'accent_color',
 			'link_color',
-            'link_hover',
+			'link_hover',
 			'header_bg_color',
 			'header_text_color',
 			'footer_text_color',
 		);
 		foreach ( $color_keys as $ck ) {
 			if ( isset( $raw[ $ck ] ) && '' !== trim( (string) $raw[ $ck ] ) ) {
-				$val = sanitize_hex_color( (string) $raw[ $ck ] );
+				$val              = sanitize_hex_color( (string) $raw[ $ck ] );
 				$sanitized[ $ck ] = $val ? $val : $existing[ $ck ];
 			} else {
 				$sanitized[ $ck ] = $existing[ $ck ];
@@ -294,12 +296,14 @@ class Settings {
 		$sanitized['enable_order_notes']       = isset( $raw['enable_order_notes'] ) && 'yes' === $raw['enable_order_notes'] ? 'yes' : 'no';
 		$sanitized['enable_privacy_policy']    = isset( $raw['enable_privacy_policy'] ) && 'yes' === $raw['enable_privacy_policy'] ? 'yes' : 'no';
 		$sanitized['enable_terms_conditions']  = isset( $raw['enable_terms_conditions'] ) && 'yes' === $raw['enable_terms_conditions'] ? 'yes' : 'no';
-		$sanitized['terms_conditions_checked_default'] = isset( $raw['terms_conditions_checked_default'] ) && 'yes' === $raw['terms_conditions_checked_default'] ? 'yes' : 'no';
+		$sanitized['terms_is_checked_default'] = isset( $raw['terms_is_checked_default'] ) && 'yes' === $raw['terms_is_checked_default'] ? 'yes' : 'no';
 
 		// Thank You page fields.
-		$sanitized['thankyou_title']     = isset( $raw['thankyou_title'] ) ? sanitize_text_field( (string) $raw['thankyou_title'] ) : $existing['thankyou_title'];
-		$sanitized['thankyou_message']   = isset( $raw['thankyou_message'] ) ? sanitize_textarea_field( (string) $raw['thankyou_message'] ) : $existing['thankyou_message'];
-		$sanitized['show_order_details'] = isset( $raw['show_order_details'] ) && 'yes' === $raw['show_order_details'] ? 'yes' : 'no';
+		$sanitized['thankyou_title']            = isset( $raw['thankyou_title'] ) ? sanitize_text_field( (string) $raw['thankyou_title'] ) : $existing['thankyou_title'];
+		$sanitized['thankyou_message']          = isset( $raw['thankyou_message'] ) ? sanitize_textarea_field( (string) $raw['thankyou_message'] ) : $existing['thankyou_message'];
+		$sanitized['enable_thankyou_message']   = isset( $raw['enable_thankyou_message'] ) && 'yes' === $raw['enable_thankyou_message'] ? 'yes' : 'no';
+		$sanitized['order_info_message']        = isset( $raw['order_info_message'] ) ? sanitize_textarea_field( (string) $raw['order_info_message'] ) : $existing['order_info_message'];
+		$sanitized['enable_order_info_message'] = isset( $raw['enable_order_info_message'] ) && 'yes' === $raw['enable_order_info_message'] ? 'yes' : 'no';
 
 		// Merge with existing for any keys.
 		$final = array_merge( $existing, $sanitized );
@@ -374,7 +378,7 @@ class Settings {
 		 * Filter the list of setting keys preserved when resetting settings.
 		 *
 		 * By default, only 'custom_css' is preserved. You can add more keys (such as
-         * 'footer_text', 'header_title', 'header_logo', etc.) to keep them intact during a reset.
+		 * 'footer_text', 'header_title', 'header_logo', etc.) to keep them intact during a reset.
 		 *
 		 * @since 1.0.0
 		 *
@@ -431,14 +435,14 @@ class Settings {
 					</div>
 					<div>
 						<div class="sscfw-header-title-row">
-							<h1 class="sscfw-header-title"><?php echo esc_html__( 'StoreStack Checkout', 'storestack-checkout-for-woocommerce' ); ?></h1>
+							<h1 class="sscfw-header-title"><?php esc_html_e( 'StoreStack Checkout', 'storestack-checkout-for-woocommerce' ); ?></h1>
 							<span class="sscfw-version-badge"><?php echo esc_html( 'v' . SSCFW_PLUGIN_VERSION ); ?></span>
 							<span class="sscfw-status-pill">
 								<span class="sscfw-status-dot"></span>
-								<?php echo esc_html__( 'Active', 'storestack-checkout-for-woocommerce' ); ?>
+								<?php esc_html_e( 'Active', 'storestack-checkout-for-woocommerce' ); ?>
 							</span>
 						</div>
-						<p class="sscfw-header-desc"><?php echo esc_html__( 'Modern, streamlined checkout and order confirmation experience for WooCommerce.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						<p class="sscfw-header-desc"><?php esc_html_e( 'Modern, streamlined checkout and order confirmation experience for WooCommerce.', 'storestack-checkout-for-woocommerce' ); ?></p>
 					</div>
 				</div>
 
@@ -447,13 +451,13 @@ class Settings {
 						<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 							<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
 						</svg>
-						<span><?php echo esc_html__( 'Preview Checkout', 'storestack-checkout-for-woocommerce' ); ?></span>
+						<span><?php esc_html_e( 'Preview Checkout', 'storestack-checkout-for-woocommerce' ); ?></span>
 					</a>
 					<button type="submit" form="sscfw-settings-form" class="sscfw-btn sscfw-btn-primary">
 						<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 							<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
 						</svg>
-						<span><?php echo esc_html__( 'Save Changes', 'storestack-checkout-for-woocommerce' ); ?></span>
+						<span><?php esc_html_e( 'Save Changes', 'storestack-checkout-for-woocommerce' ); ?></span>
 					</button>
 				</div>
 			</header>
@@ -467,10 +471,10 @@ class Settings {
 						</svg>
 					</div>
 					<div class="sscfw-notice-content">
-						<strong><?php echo esc_html__( 'Success!', 'storestack-checkout-for-woocommerce' ); ?></strong>
-						<span><?php echo esc_html__( 'Settings have been saved successfully.', 'storestack-checkout-for-woocommerce' ); ?></span>
+						<strong><?php esc_html_e( 'Success!', 'storestack-checkout-for-woocommerce' ); ?></strong>
+						<span><?php esc_html_e( 'Settings have been saved successfully.', 'storestack-checkout-for-woocommerce' ); ?></span>
 					</div>
-					<button type="button" class="sscfw-notice-dismiss" aria-label="<?php echo esc_attr__( 'Dismiss notice', 'storestack-checkout-for-woocommerce' ); ?>">&times;</button>
+					<button type="button" class="sscfw-notice-dismiss" aria-label="<?php esc_attr_e( 'Dismiss notice', 'storestack-checkout-for-woocommerce' ); ?>">&times;</button>
 				</div>
 			<?php elseif ( 'reset' === $status ) : ?>
 				<div class="sscfw-notice sscfw-notice-info" role="alert">
@@ -480,15 +484,15 @@ class Settings {
 						</svg>
 					</div>
 					<div class="sscfw-notice-content">
-						<strong><?php echo esc_html__( 'Defaults Restored', 'storestack-checkout-for-woocommerce' ); ?></strong>
-						<span><?php echo esc_html__( 'All settings have been reset to their default values.', 'storestack-checkout-for-woocommerce' ); ?></span>
+						<strong><?php esc_html_e( 'Defaults Restored', 'storestack-checkout-for-woocommerce' ); ?></strong>
+						<span><?php esc_html_e( 'All settings have been reset to their default values.', 'storestack-checkout-for-woocommerce' ); ?></span>
 					</div>
-					<button type="button" class="sscfw-notice-dismiss" aria-label="<?php echo esc_attr__( 'Dismiss notice', 'storestack-checkout-for-woocommerce' ); ?>">&times;</button>
+					<button type="button" class="sscfw-notice-dismiss" aria-label="<?php esc_attr_e( 'Dismiss notice', 'storestack-checkout-for-woocommerce' ); ?>">&times;</button>
 				</div>
 			<?php endif; ?>
 
 			<!-- Modern Tab Navigation -->
-			<nav class="sscfw-nav-tabs" aria-label="<?php echo esc_attr__( 'Settings tabs', 'storestack-checkout-for-woocommerce' ); ?>">
+			<nav class="sscfw-nav-tabs" aria-label="<?php esc_attr_e( 'Settings tabs', 'storestack-checkout-for-woocommerce' ); ?>">
 				<?php foreach ( $tabs as $tab_id => $tab ) : ?>
 					<?php
 					$is_active = ( $tab_id === $active_tab );
@@ -501,8 +505,8 @@ class Settings {
 					);
 					?>
 					<a href="<?php echo esc_url( $tab_url ); ?>"
-					   class="sscfw-tab-link <?php echo $is_active ? 'active' : ''; ?>"
-					   data-tab="<?php echo esc_attr( $tab_id ); ?>">
+						class="sscfw-tab-link <?php echo $is_active ? 'active' : ''; ?>"
+						data-tab="<?php echo esc_attr( $tab_id ); ?>">
 						<span class="sscfw-tab-icon"><?php $this->render_tab_icon( $tab['icon'] ); ?></span>
 						<span class="sscfw-tab-label"><?php echo esc_html( $tab['label'] ); ?></span>
 					</a>
@@ -562,17 +566,17 @@ class Settings {
 				<!-- Sticky Footer Action Bar -->
 				<div class="sscfw-footer-bar">
 					<div class="sscfw-footer-bar-left">
-						<span class="sscfw-footer-hint"><?php echo esc_html__( 'Remember to save changes after editing any tab.', 'storestack-checkout-for-woocommerce' ); ?></span>
+						<span class="sscfw-footer-hint"><?php esc_html_e( 'Remember to save changes after editing any tab.', 'storestack-checkout-for-woocommerce' ); ?></span>
 					</div>
 					<div class="sscfw-footer-bar-right">
 						<button type="submit" name="sscfw_reset_defaults" value="1" class="sscfw-btn sscfw-btn-outline-danger" id="sscfw-reset-btn">
-							<?php echo esc_html__( 'Reset to Defaults', 'storestack-checkout-for-woocommerce' ); ?>
+							<?php esc_html_e( 'Reset to Defaults', 'storestack-checkout-for-woocommerce' ); ?>
 						</button>
 						<button type="submit" class="sscfw-btn sscfw-btn-primary sscfw-btn-lg">
 							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 								<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
 							</svg>
-							<span><?php echo esc_html__( 'Save Changes', 'storestack-checkout-for-woocommerce' ); ?></span>
+							<span><?php esc_html_e( 'Save Changes', 'storestack-checkout-for-woocommerce' ); ?></span>
 						</button>
 					</div>
 				</div>
@@ -591,16 +595,16 @@ class Settings {
 		<div class="sscfw-card">
 			<div class="sscfw-card-header">
 				<div>
-					<h2 class="sscfw-card-title"><?php echo esc_html__( 'Main Settings', 'storestack-checkout-for-woocommerce' ); ?></h2>
-					<p class="sscfw-card-desc"><?php echo esc_html__( 'Manage general activation status, header elements, and basic checkout behavior.', 'storestack-checkout-for-woocommerce' ); ?></p>
+					<h2 class="sscfw-card-title"><?php esc_html_e( 'Main Settings', 'storestack-checkout-for-woocommerce' ); ?></h2>
+					<p class="sscfw-card-desc"><?php esc_html_e( 'Manage general activation status, header elements, and basic checkout behavior.', 'storestack-checkout-for-woocommerce' ); ?></p>
 				</div>
 			</div>
 			<div class="sscfw-card-body">
 				<!-- Enable Checkout -->
 				<div class="sscfw-field-row">
 					<div class="sscfw-field-label-col">
-						<label for="sscfw_checkout_enabled" class="sscfw-label"><?php echo esc_html__( 'Enable Checkout Experience', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo esc_html__( 'Activate the StoreStack template layout for the WooCommerce checkout.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						<label for="sscfw_checkout_enabled" class="sscfw-label"><?php esc_html_e( 'Enable Checkout Experience', 'storestack-checkout-for-woocommerce' ); ?></label>
+						<p class="sscfw-desc"><?php esc_html_e( 'Activate the StoreStack template layout for the WooCommerce checkout.', 'storestack-checkout-for-woocommerce' ); ?></p>
 					</div>
 					<div class="sscfw-field-control-col">
 						<label class="sscfw-switch">
@@ -610,11 +614,11 @@ class Settings {
 					</div>
 				</div>
 
-                <!-- Enable Thank You Page -->
+				<!-- Enable Thank You Page -->
 				<div class="sscfw-field-row">
 					<div class="sscfw-field-label-col">
-						<label for="sscfw_thankyou_enabled" class="sscfw-label"><?php echo esc_html__( 'Enable Thank You Page', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo esc_html__( 'Activate the StoreStack template layout for the WooCommerce thank you page.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						<label for="sscfw_thankyou_enabled" class="sscfw-label"><?php esc_html_e( 'Enable Thank You Page', 'storestack-checkout-for-woocommerce' ); ?></label>
+						<p class="sscfw-desc"><?php esc_html_e( 'Activate the StoreStack template layout for the WooCommerce thank you page.', 'storestack-checkout-for-woocommerce' ); ?></p>
 					</div>
 					<div class="sscfw-field-control-col">
 						<label class="sscfw-switch">
@@ -624,11 +628,11 @@ class Settings {
 					</div>
 				</div>
 
-                <!-- Header Logo -->
+				<!-- Header Logo -->
 				<div class="sscfw-field-row">
 					<div class="sscfw-field-label-col">
-						<label for="sscfw_header_logo" class="sscfw-label"><?php echo esc_html__( 'Header Logo', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo esc_html__( 'Upload a custom logo for the checkout header. If no logo is set, the store title will be displayed.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						<label for="sscfw_header_logo" class="sscfw-label"><?php esc_html_e( 'Header Logo', 'storestack-checkout-for-woocommerce' ); ?></label>
+						<p class="sscfw-desc"><?php esc_html_e( 'Upload a custom logo for the checkout header. If no logo is set, the store title will be displayed.', 'storestack-checkout-for-woocommerce' ); ?></p>
 					</div>
 					<div class="sscfw-field-control-col">
 						<?php
@@ -638,33 +642,33 @@ class Settings {
 						?>
 						<div class="sscfw-media-upload-wrap">
 							<!-- Upload Button (shown only when no logo id is stored) -->
-                            <button type="button" class="sscfw-btn sscfw-btn-secondary sscfw-upload-media-btn" data-target="sscfw_header_logo" <?php echo $has_logo ? 'style="display:none;"' : ''; ?>>
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                    <polyline points="17 8 12 3 7 8"></polyline>
-                                    <line x1="12" y1="3" x2="12" y2="15"></line>
-                                </svg>
-                                <span><?php echo esc_html__( 'Upload Logo', 'storestack-checkout-for-woocommerce' ); ?></span>
-                            </button>
+							<button type="button" class="sscfw-btn sscfw-btn-secondary sscfw-upload-media-btn" data-target="sscfw_header_logo" <?php echo $has_logo ? 'style="display:none;"' : ''; ?>>
+								<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+									<polyline points="17 8 12 3 7 8"></polyline>
+									<line x1="12" y1="3" x2="12" y2="15"></line>
+								</svg>
+								<span><?php esc_html_e( 'Upload Logo', 'storestack-checkout-for-woocommerce' ); ?></span>
+							</button>
 
 							<!-- Logo Preview with Absolute Positioned Edit & Remove Icons -->
 							<div class="sscfw-logo-preview-card" <?php echo ! $has_logo ? 'style="display:none;"' : ''; ?>>
-                                <div class="sscfw-logo-preview-img-wrap">
-                                    <img class="sscfw-logo-preview-img" data-target="sscfw_header_logo" src="<?php echo esc_url( $has_logo && $logo_url ? $logo_url : '' ); ?>" alt="<?php echo esc_attr__( 'Header Logo Preview', 'storestack-checkout-for-woocommerce' ); ?>" />
-                                </div>                                
-                                <div class="sscfw-logo-action-overlay">
-                                    <button type="button" class="sscfw-media-action-btn sscfw-media-edit-btn" data-target="sscfw_header_logo" title="<?php echo esc_attr__( 'Change Logo', 'storestack-checkout-for-woocommerce' ); ?>" aria-label="<?php echo esc_attr__( 'Change Logo', 'storestack-checkout-for-woocommerce' ); ?>">
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
-                                        </svg>
-                                    </button>
-                                    <button type="button" class="sscfw-media-action-btn sscfw-media-remove-btn" data-target="sscfw_header_logo" title="<?php echo esc_attr__( 'Remove Logo', 'storestack-checkout-for-woocommerce' ); ?>" aria-label="<?php echo esc_attr__( 'Remove Logo', 'storestack-checkout-for-woocommerce' ); ?>">
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <line x1="18" y1="6" x2="6" y2="18"></line>
-                                            <line x1="6" y1="6" x2="18" y2="18"></line>
-                                        </svg>
-                                    </button>
-                                </div>
+								<div class="sscfw-logo-preview-img-wrap">
+									<img class="sscfw-logo-preview-img" data-target="sscfw_header_logo" src="<?php echo esc_url( $has_logo && $logo_url ? $logo_url : '' ); ?>" alt="<?php esc_attr_e( 'Header Logo Preview', 'storestack-checkout-for-woocommerce' ); ?>" />
+								</div>                                
+								<div class="sscfw-logo-action-overlay">
+									<button type="button" class="sscfw-media-action-btn sscfw-media-edit-btn" data-target="sscfw_header_logo" title="<?php esc_attr_e( 'Change Logo', 'storestack-checkout-for-woocommerce' ); ?>" aria-label="<?php esc_attr_e( 'Change Logo', 'storestack-checkout-for-woocommerce' ); ?>">
+										<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+											<path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+										</svg>
+									</button>
+									<button type="button" class="sscfw-media-action-btn sscfw-media-remove-btn" data-target="sscfw_header_logo" title="<?php esc_attr_e( 'Remove Logo', 'storestack-checkout-for-woocommerce' ); ?>" aria-label="<?php esc_attr_e( 'Remove Logo', 'storestack-checkout-for-woocommerce' ); ?>">
+										<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+											<line x1="18" y1="6" x2="6" y2="18"></line>
+											<line x1="6" y1="6" x2="18" y2="18"></line>
+										</svg>
+									</button>
+								</div>
 							</div>
 
 							<input type="hidden" id="sscfw_header_logo" name="sscfw_settings[header_logo]" value="<?php echo $has_logo ? esc_attr( (string) $logo_id ) : ''; ?>">
@@ -675,8 +679,8 @@ class Settings {
 				<!-- Header Title -->
 				<div class="sscfw-field-row">
 					<div class="sscfw-field-label-col">
-						<label for="sscfw_header_title" class="sscfw-label"><?php echo esc_html__( 'Header Title', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo esc_html__( 'Optional override for the store title shown in the checkout header if no custom logo is uploaded.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						<label for="sscfw_header_title" class="sscfw-label"><?php esc_html_e( 'Header Title', 'storestack-checkout-for-woocommerce' ); ?></label>
+						<p class="sscfw-desc"><?php esc_html_e( 'Optional override for the store title shown in the checkout header if no custom logo is uploaded.', 'storestack-checkout-for-woocommerce' ); ?></p>
 					</div>
 					<div class="sscfw-field-control-col">
 						<input type="text" id="sscfw_header_title" name="sscfw_settings[header_title]" value="<?php echo esc_attr( $settings['header_title'] ); ?>" class="sscfw-input-text" placeholder="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
@@ -686,11 +690,11 @@ class Settings {
 				<!-- Header Security Badge Text -->
 				<div class="sscfw-field-row">
 					<div class="sscfw-field-label-col">
-						<label for="sscfw_checkout_badge_text" class="sscfw-label"><?php echo esc_html__( 'Security Badge Text', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo esc_html__( 'Text displayed next to the shield icon in the top header.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						<label for="sscfw_checkout_badge_text" class="sscfw-label"><?php esc_html_e( 'Security Badge Text', 'storestack-checkout-for-woocommerce' ); ?></label>
+						<p class="sscfw-desc"><?php esc_html_e( 'Text displayed next to the shield icon in the top header.', 'storestack-checkout-for-woocommerce' ); ?></p>
 					</div>
 					<div class="sscfw-field-control-col">
-						<input type="text" id="sscfw_checkout_badge_text" name="sscfw_settings[checkout_badge_text]" value="<?php echo esc_attr( $settings['checkout_badge_text'] ); ?>" class="sscfw-input-text" placeholder="<?php echo esc_attr__( 'Secure Checkout', 'storestack-checkout-for-woocommerce' ); ?>">
+						<input type="text" id="sscfw_checkout_badge_text" name="sscfw_settings[checkout_badge_text]" value="<?php echo esc_attr( $settings['checkout_badge_text'] ); ?>" class="sscfw-input-text" placeholder="<?php esc_attr_e( 'Secure Checkout', 'storestack-checkout-for-woocommerce' ); ?>">
 					</div>
 				</div>				
 			</div>
@@ -700,31 +704,27 @@ class Settings {
 		<div class="sscfw-card">
 			<div class="sscfw-card-header">
 				<div>
-					<h2 class="sscfw-card-title"><?php echo esc_html__( 'Checkout Footer Text', 'storestack-checkout-for-woocommerce' ); ?></h2>
-					<p class="sscfw-card-desc"><?php echo esc_html__( 'Customize the copyright text or legal disclaimer appearing at the bottom of the checkout page.', 'storestack-checkout-for-woocommerce' ); ?></p>
+					<h2 class="sscfw-card-title"><?php esc_html_e( 'Checkout Footer Text', 'storestack-checkout-for-woocommerce' ); ?></h2>
+					<p class="sscfw-card-desc"><?php esc_html_e( 'Customize the copyright text or legal disclaimer appearing at the bottom of the checkout page.', 'storestack-checkout-for-woocommerce' ); ?></p>
 				</div>
 			</div>
 			<div class="sscfw-card-body">
-                <div class="sscfw-field-row">
-					<div class="sscfw-field-label-col">
-						<label for="sscfw_enable_footer_text" class="sscfw-label"><?php echo esc_html__( 'Enable Footer Text', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo esc_html__( 'Display custom text at the bottom of the checkout page.', 'storestack-checkout-for-woocommerce' ); ?></p>
+				<div class="sscfw-toggle-field">
+					<div class="sscfw-toggle-field-header">
+						<div class="sscfw-field-label-col">
+							<label for="sscfw_enable_footer_text" class="sscfw-label"><?php esc_html_e( 'Custom Footer Content', 'storestack-checkout-for-woocommerce' ); ?></label>
+							<p class="sscfw-desc"><?php esc_html_e( 'Display custom text or copyright disclaimer at the bottom of the checkout form.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						</div>
+						<div class="sscfw-field-control-col">
+							<label class="sscfw-switch">
+								<input type="checkbox" id="sscfw_enable_footer_text" name="sscfw_settings[enable_footer_text]" value="yes" class="sscfw-toggle-switch" data-target="#sscfw_footer_text" <?php checked( $settings['enable_footer_text'], 'yes' ); ?>>
+								<span class="sscfw-slider"></span>
+							</label>
+						</div>
 					</div>
-					<div class="sscfw-field-control-col">
-						<label class="sscfw-switch">
-							<input type="checkbox" id="sscfw_enable_footer_text" name="sscfw_settings[enable_footer_text]" value="yes" <?php checked( $settings['enable_footer_text'], 'yes' ); ?>>
-							<span class="sscfw-slider"></span>
-						</label>
-					</div>
-				</div>
-
-				<div class="sscfw-field-row sscfw-field-row-full" <?php echo 'yes' === $settings['enable_footer_text'] ? '' : 'style="display: none;"'; ?>>
-					<div class="sscfw-field-label-col">
-						<label for="sscfw_footer_text" class="sscfw-label"><?php echo esc_html__( 'Custom Footer Content', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo esc_html__( 'Leave empty to display default copyright notice. Basic HTML tags (a, strong, em, span, p) are permitted.', 'storestack-checkout-for-woocommerce' ); ?></p>
-					</div>
-					<div class="sscfw-field-control-col">
+					<div class="sscfw-toggle-field-body sscfw-toggleable-field" <?php echo 'yes' === $settings['enable_footer_text'] ? '' : 'style="display: none;"'; ?>>
 						<textarea id="sscfw_footer_text" name="sscfw_settings[footer_text]" rows="3" class="sscfw-textarea" placeholder="<?php echo esc_attr( sprintf( '&copy; %s %s. %s', gmdate( 'Y' ), get_bloginfo( 'name' ), __( 'All rights reserved.', 'storestack-checkout-for-woocommerce' ) ) ); ?>"><?php echo esc_textarea( $settings['footer_text'] ); ?></textarea>
+						<p class="sscfw-desc"><?php esc_html_e( 'Leave empty to display the default copyright notice. Basic HTML tags such as <a>, <span>, <p>, <strong>, <em> are permitted.', 'storestack-checkout-for-woocommerce' ); ?></p>
 					</div>
 				</div>
 			</div>
@@ -744,8 +744,8 @@ class Settings {
 		<div class="sscfw-card">
 			<div class="sscfw-card-header">
 				<div>
-					<h2 class="sscfw-card-title"><?php echo esc_html__( 'Brand & Accent Colors', 'storestack-checkout-for-woocommerce' ); ?></h2>
-					<p class="sscfw-card-desc"><?php echo esc_html__( 'Control buttons, links, highlights, and primary brand accents across the checkout interface.', 'storestack-checkout-for-woocommerce' ); ?></p>
+					<h2 class="sscfw-card-title"><?php esc_html_e( 'Brand & Accent Colors', 'storestack-checkout-for-woocommerce' ); ?></h2>
+					<p class="sscfw-card-desc"><?php esc_html_e( 'Control buttons, links, highlights, and primary brand accents across the checkout interface.', 'storestack-checkout-for-woocommerce' ); ?></p>
 				</div>
 			</div>
 			<div class="sscfw-card-body">
@@ -754,8 +754,8 @@ class Settings {
 					<div class="sscfw-color-card">
 						<div class="sscfw-color-preview-chip" style="background-color: <?php echo esc_attr( $settings['primary_color'] ); ?>;"></div>
 						<div class="sscfw-color-card-info">
-							<label for="sscfw_primary_color" class="sscfw-color-label"><?php echo esc_html__( 'Primary Color', 'storestack-checkout-for-woocommerce' ); ?></label>
-							<span class="sscfw-color-desc"><?php echo esc_html__( 'Buttons & main accents', 'storestack-checkout-for-woocommerce' ); ?></span>
+							<label for="sscfw_primary_color" class="sscfw-color-label"><?php esc_html_e( 'Primary Color', 'storestack-checkout-for-woocommerce' ); ?></label>
+							<span class="sscfw-color-desc"><?php esc_html_e( 'Buttons & main accents', 'storestack-checkout-for-woocommerce' ); ?></span>
 							<input type="text" id="sscfw_primary_color" name="sscfw_settings[primary_color]" value="<?php echo esc_attr( $settings['primary_color'] ); ?>" data-default-color="<?php echo esc_attr( $defaults['primary_color'] ); ?>" class="sscfw-color-picker">
 						</div>
 					</div>
@@ -764,8 +764,8 @@ class Settings {
 					<div class="sscfw-color-card">
 						<div class="sscfw-color-preview-chip" style="background-color: <?php echo esc_attr( $settings['primary_hover_color'] ); ?>;"></div>
 						<div class="sscfw-color-card-info">
-							<label for="sscfw_primary_hover_color" class="sscfw-color-label"><?php echo esc_html__( 'Primary Hover', 'storestack-checkout-for-woocommerce' ); ?></label>
-							<span class="sscfw-color-desc"><?php echo esc_html__( 'Button hover state', 'storestack-checkout-for-woocommerce' ); ?></span>
+							<label for="sscfw_primary_hover_color" class="sscfw-color-label"><?php esc_html_e( 'Primary Hover', 'storestack-checkout-for-woocommerce' ); ?></label>
+							<span class="sscfw-color-desc"><?php esc_html_e( 'Button hover state', 'storestack-checkout-for-woocommerce' ); ?></span>
 							<input type="text" id="sscfw_primary_hover_color" name="sscfw_settings[primary_hover_color]" value="<?php echo esc_attr( $settings['primary_hover_color'] ); ?>" data-default-color="<?php echo esc_attr( $defaults['primary_hover_color'] ); ?>" class="sscfw-color-picker">
 						</div>
 					</div>
@@ -774,8 +774,8 @@ class Settings {
 					<div class="sscfw-color-card">
 						<div class="sscfw-color-preview-chip" style="background-color: <?php echo esc_attr( $settings['primary_text_color'] ); ?>;"></div>
 						<div class="sscfw-color-card-info">
-							<label for="sscfw_primary_text_color" class="sscfw-color-label"><?php echo esc_html__( 'Primary Text Color', 'storestack-checkout-for-woocommerce' ); ?></label>
-							<span class="sscfw-color-desc"><?php echo esc_html__( 'Button text color', 'storestack-checkout-for-woocommerce' ); ?></span>
+							<label for="sscfw_primary_text_color" class="sscfw-color-label"><?php esc_html_e( 'Primary Text Color', 'storestack-checkout-for-woocommerce' ); ?></label>
+							<span class="sscfw-color-desc"><?php esc_html_e( 'Button text color', 'storestack-checkout-for-woocommerce' ); ?></span>
 							<input type="text" id="sscfw_primary_text_color" name="sscfw_settings[primary_text_color]" value="<?php echo esc_attr( $settings['primary_text_color'] ); ?>" data-default-color="<?php echo esc_attr( $defaults['primary_text_color'] ); ?>" class="sscfw-color-picker">
 						</div>
 					</div>
@@ -784,8 +784,8 @@ class Settings {
 					<div class="sscfw-color-card">
 						<div class="sscfw-color-preview-chip" style="background-color: <?php echo esc_attr( $settings['accent_color'] ); ?>;"></div>
 						<div class="sscfw-color-card-info">
-							<label for="sscfw_accent_color" class="sscfw-color-label"><?php echo esc_html__( 'Accent Color', 'storestack-checkout-for-woocommerce' ); ?></label>
-							<span class="sscfw-color-desc"><?php echo esc_html__( 'Secondary highlights & badges', 'storestack-checkout-for-woocommerce' ); ?></span>
+							<label for="sscfw_accent_color" class="sscfw-color-label"><?php esc_html_e( 'Accent Color', 'storestack-checkout-for-woocommerce' ); ?></label>
+							<span class="sscfw-color-desc"><?php esc_html_e( 'Secondary highlights & badges', 'storestack-checkout-for-woocommerce' ); ?></span>
 							<input type="text" id="sscfw_accent_color" name="sscfw_settings[accent_color]" value="<?php echo esc_attr( $settings['accent_color'] ); ?>" data-default-color="<?php echo esc_attr( $defaults['accent_color'] ); ?>" class="sscfw-color-picker">
 						</div>
 					</div>
@@ -794,18 +794,18 @@ class Settings {
 					<div class="sscfw-color-card">
 						<div class="sscfw-color-preview-chip" style="background-color: <?php echo esc_attr( $settings['link_color'] ); ?>;"></div>
 						<div class="sscfw-color-card-info">
-							<label for="sscfw_link_color" class="sscfw-color-label"><?php echo esc_html__( 'Link Color', 'storestack-checkout-for-woocommerce' ); ?></label>
-							<span class="sscfw-color-desc"><?php echo esc_html__( 'Text hyperlinks', 'storestack-checkout-for-woocommerce' ); ?></span>
+							<label for="sscfw_link_color" class="sscfw-color-label"><?php esc_html_e( 'Link Color', 'storestack-checkout-for-woocommerce' ); ?></label>
+							<span class="sscfw-color-desc"><?php esc_html_e( 'Text hyperlinks', 'storestack-checkout-for-woocommerce' ); ?></span>
 							<input type="text" id="sscfw_link_color" name="sscfw_settings[link_color]" value="<?php echo esc_attr( $settings['link_color'] ); ?>" data-default-color="<?php echo esc_attr( $defaults['link_color'] ); ?>" class="sscfw-color-picker">
 						</div>
 					</div>
 
-                    <!-- Link Hover -->
+					<!-- Link Hover -->
 					<div class="sscfw-color-card">
 						<div class="sscfw-color-preview-chip" style="background-color: <?php echo esc_attr( $settings['link_hover'] ); ?>;"></div>
 						<div class="sscfw-color-card-info">
-							<label for="sscfw_link_hover" class="sscfw-color-label"><?php echo esc_html__( 'Link Hover', 'storestack-checkout-for-woocommerce' ); ?></label>
-							<span class="sscfw-color-desc"><?php echo esc_html__( 'Text hyperlinks hover state', 'storestack-checkout-for-woocommerce' ); ?></span>
+							<label for="sscfw_link_hover" class="sscfw-color-label"><?php esc_html_e( 'Link Hover', 'storestack-checkout-for-woocommerce' ); ?></label>
+							<span class="sscfw-color-desc"><?php esc_html_e( 'Text hyperlinks hover state', 'storestack-checkout-for-woocommerce' ); ?></span>
 							<input type="text" id="sscfw_link_hover" name="sscfw_settings[link_hover]" value="<?php echo esc_attr( $settings['link_hover'] ); ?>" data-default-color="<?php echo esc_attr( $defaults['link_hover'] ); ?>" class="sscfw-color-picker">
 						</div>
 					</div>
@@ -817,8 +817,8 @@ class Settings {
 		<div class="sscfw-card">
 			<div class="sscfw-card-header">
 				<div>
-					<h2 class="sscfw-card-title"><?php echo esc_html__( 'Header & Footer Styles', 'storestack-checkout-for-woocommerce' ); ?></h2>
-					<p class="sscfw-card-desc"><?php echo esc_html__( 'Customize the top checkout header banner and bottom footer colors.', 'storestack-checkout-for-woocommerce' ); ?></p>
+					<h2 class="sscfw-card-title"><?php esc_html_e( 'Header & Footer Styles', 'storestack-checkout-for-woocommerce' ); ?></h2>
+					<p class="sscfw-card-desc"><?php esc_html_e( 'Customize the top checkout header banner and bottom footer colors.', 'storestack-checkout-for-woocommerce' ); ?></p>
 				</div>
 			</div>
 			<div class="sscfw-card-body">
@@ -827,8 +827,8 @@ class Settings {
 					<div class="sscfw-color-card">
 						<div class="sscfw-color-preview-chip" style="background-color: <?php echo esc_attr( $settings['header_bg_color'] ); ?>;"></div>
 						<div class="sscfw-color-card-info">
-							<label for="sscfw_header_bg_color" class="sscfw-color-label"><?php echo esc_html__( 'Header Background', 'storestack-checkout-for-woocommerce' ); ?></label>
-							<span class="sscfw-color-desc"><?php echo esc_html__( 'Top bar background', 'storestack-checkout-for-woocommerce' ); ?></span>
+							<label for="sscfw_header_bg_color" class="sscfw-color-label"><?php esc_html_e( 'Header Background', 'storestack-checkout-for-woocommerce' ); ?></label>
+							<span class="sscfw-color-desc"><?php esc_html_e( 'Top bar background', 'storestack-checkout-for-woocommerce' ); ?></span>
 							<input type="text" id="sscfw_header_bg_color" name="sscfw_settings[header_bg_color]" value="<?php echo esc_attr( $settings['header_bg_color'] ); ?>" data-default-color="<?php echo esc_attr( $defaults['header_bg_color'] ); ?>" class="sscfw-color-picker">
 						</div>
 					</div>
@@ -837,8 +837,8 @@ class Settings {
 					<div class="sscfw-color-card">
 						<div class="sscfw-color-preview-chip" style="background-color: <?php echo esc_attr( $settings['header_text_color'] ); ?>;"></div>
 						<div class="sscfw-color-card-info">
-							<label for="sscfw_header_text_color" class="sscfw-color-label"><?php echo esc_html__( 'Header Text / Icons', 'storestack-checkout-for-woocommerce' ); ?></label>
-							<span class="sscfw-color-desc"><?php echo esc_html__( 'Header links and icon tint', 'storestack-checkout-for-woocommerce' ); ?></span>
+							<label for="sscfw_header_text_color" class="sscfw-color-label"><?php esc_html_e( 'Header Text / Icons', 'storestack-checkout-for-woocommerce' ); ?></label>
+							<span class="sscfw-color-desc"><?php esc_html_e( 'Header links and icon tint', 'storestack-checkout-for-woocommerce' ); ?></span>
 							<input type="text" id="sscfw_header_text_color" name="sscfw_settings[header_text_color]" value="<?php echo esc_attr( $settings['header_text_color'] ); ?>" data-default-color="<?php echo esc_attr( $defaults['header_text_color'] ); ?>" class="sscfw-color-picker">
 						</div>
 					</div>
@@ -847,8 +847,8 @@ class Settings {
 					<div class="sscfw-color-card">
 						<div class="sscfw-color-preview-chip" style="background-color: <?php echo esc_attr( $settings['footer_text_color'] ); ?>;"></div>
 						<div class="sscfw-color-card-info">
-							<label for="sscfw_footer_text_color" class="sscfw-color-label"><?php echo esc_html__( 'Footer Text', 'storestack-checkout-for-woocommerce' ); ?></label>
-							<span class="sscfw-color-desc"><?php echo esc_html__( 'Footer text color', 'storestack-checkout-for-woocommerce' ); ?></span>
+							<label for="sscfw_footer_text_color" class="sscfw-color-label"><?php esc_html_e( 'Footer Text', 'storestack-checkout-for-woocommerce' ); ?></label>
+							<span class="sscfw-color-desc"><?php esc_html_e( 'Footer text color', 'storestack-checkout-for-woocommerce' ); ?></span>
 							<input type="text" id="sscfw_footer_text_color" name="sscfw_settings[footer_text_color]" value="<?php echo esc_attr( $settings['footer_text_color'] ); ?>" data-default-color="<?php echo esc_attr( $defaults['footer_text_color'] ); ?>" class="sscfw-color-picker">
 						</div>
 					</div>
@@ -860,21 +860,21 @@ class Settings {
 		<div class="sscfw-card">
 			<div class="sscfw-card-header">
 				<div>
-					<h2 class="sscfw-card-title"><?php echo esc_html__( 'Border Radius & Geometry', 'storestack-checkout-for-woocommerce' ); ?></h2>
-					<p class="sscfw-card-desc"><?php echo esc_html__( 'Adjust corner curvature for inputs and buttons (e.g. 0px, 4px, 6px, 8px, 12px, 9999px).', 'storestack-checkout-for-woocommerce' ); ?></p>
+					<h2 class="sscfw-card-title"><?php esc_html_e( 'Border Radius & Geometry', 'storestack-checkout-for-woocommerce' ); ?></h2>
+					<p class="sscfw-card-desc"><?php esc_html_e( 'Adjust corner curvature for inputs and buttons (e.g. 0px, 4px, 6px, 8px, 12px, 9999px).', 'storestack-checkout-for-woocommerce' ); ?></p>
 				</div>
 			</div>
 			<div class="sscfw-card-body">
 				<!-- Button Radius -->
 				<div class="sscfw-field-row">
 					<div class="sscfw-field-label-col">
-						<label for="sscfw_button_radius" class="sscfw-label"><?php echo esc_html__( 'Button Border Radius', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo esc_html__( 'Corner radius applied to primary submit and coupon buttons.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						<label for="sscfw_button_radius" class="sscfw-label"><?php esc_html_e( 'Button Border Radius', 'storestack-checkout-for-woocommerce' ); ?></label>
+						<p class="sscfw-desc"><?php esc_html_e( 'Corner radius applied to primary submit and coupon buttons.', 'storestack-checkout-for-woocommerce' ); ?></p>
 					</div>
 					<div class="sscfw-field-control-col sscfw-field-control-inline">
 						<input type="text" id="sscfw_button_radius" name="sscfw_settings[button_radius]" value="<?php echo esc_attr( $settings['button_radius'] ); ?>" class="sscfw-input-text sscfw-input-sm" placeholder="6px">
 						<div class="sscfw-radius-preview" style="border-radius: <?php echo esc_attr( $settings['button_radius'] ); ?>;">
-							<span><?php echo esc_html__( 'Button Preview', 'storestack-checkout-for-woocommerce' ); ?></span>
+							<span><?php esc_html_e( 'Button Preview', 'storestack-checkout-for-woocommerce' ); ?></span>
 						</div>
 					</div>
 				</div>
@@ -882,13 +882,13 @@ class Settings {
 				<!-- Input Radius -->
 				<div class="sscfw-field-row">
 					<div class="sscfw-field-label-col">
-						<label for="sscfw_input_radius" class="sscfw-label"><?php echo esc_html__( 'Input Field Border Radius', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo esc_html__( 'Corner radius applied to text fields, dropdowns, and textareas.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						<label for="sscfw_input_radius" class="sscfw-label"><?php esc_html_e( 'Input Field Border Radius', 'storestack-checkout-for-woocommerce' ); ?></label>
+						<p class="sscfw-desc"><?php esc_html_e( 'Corner radius applied to text fields, dropdowns, and textareas.', 'storestack-checkout-for-woocommerce' ); ?></p>
 					</div>
 					<div class="sscfw-field-control-col sscfw-field-control-inline">
 						<input type="text" id="sscfw_input_radius" name="sscfw_settings[input_radius]" value="<?php echo esc_attr( $settings['input_radius'] ); ?>" class="sscfw-input-text sscfw-input-sm" placeholder="6px">
 						<div class="sscfw-input-preview" style="border-radius: <?php echo esc_attr( $settings['input_radius'] ); ?>;">
-							<span><?php echo esc_html__( 'Input Field', 'storestack-checkout-for-woocommerce' ); ?></span>
+							<span><?php esc_html_e( 'Input Field', 'storestack-checkout-for-woocommerce' ); ?></span>
 						</div>
 					</div>
 				</div>
@@ -907,16 +907,16 @@ class Settings {
 		<div class="sscfw-card">
 			<div class="sscfw-card-header">
 				<div>
-					<h2 class="sscfw-card-title"><?php echo esc_html__( 'Checkout Experience Options', 'storestack-checkout-for-woocommerce' ); ?></h2>
-					<p class="sscfw-card-desc"><?php echo esc_html__( 'Fine-tune checkout sections, fields, and customer purchasing flow.', 'storestack-checkout-for-woocommerce' ); ?></p>
+					<h2 class="sscfw-card-title"><?php esc_html_e( 'Checkout Experience Options', 'storestack-checkout-for-woocommerce' ); ?></h2>
+					<p class="sscfw-card-desc"><?php esc_html_e( 'Fine-tune checkout sections, fields, and customer purchasing flow.', 'storestack-checkout-for-woocommerce' ); ?></p>
 				</div>
 			</div>
 			<div class="sscfw-card-body">
 				<!-- Coupons Section -->
 				<div class="sscfw-field-row">
 					<div class="sscfw-field-label-col">
-						<label for="sscfw_enable_coupons" class="sscfw-label"><?php echo esc_html__( 'Enable Coupons', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo esc_html__( 'Allow customers to apply discount promo codes inside the order summary sidebar.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						<label for="sscfw_enable_coupons" class="sscfw-label"><?php esc_html_e( 'Enable Coupons', 'storestack-checkout-for-woocommerce' ); ?></label>
+						<p class="sscfw-desc"><?php esc_html_e( 'Allow customers to apply discount promo codes inside the order summary sidebar.', 'storestack-checkout-for-woocommerce' ); ?></p>
 					</div>
 					<div class="sscfw-field-control-col">
 						<label class="sscfw-switch">
@@ -929,8 +929,8 @@ class Settings {
 				<!-- Order Notes -->
 				<div class="sscfw-field-row">
 					<div class="sscfw-field-label-col">
-						<label for="sscfw_enable_order_notes" class="sscfw-label"><?php echo esc_html__( 'Enable Order Notes', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo esc_html__( 'Allow buyers to add optional delivery instructions or special order notes.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						<label for="sscfw_enable_order_notes" class="sscfw-label"><?php esc_html_e( 'Enable Order Notes', 'storestack-checkout-for-woocommerce' ); ?></label>
+						<p class="sscfw-desc"><?php esc_html_e( 'Allow buyers to add optional delivery instructions or special order notes.', 'storestack-checkout-for-woocommerce' ); ?></p>
 					</div>
 					<div class="sscfw-field-control-col">
 						<label class="sscfw-switch">
@@ -940,11 +940,11 @@ class Settings {
 					</div>
 				</div>
 
-                <!-- Privacy Policy Message -->
+				<!-- Privacy Policy Message -->
 				<div class="sscfw-field-row">
 					<div class="sscfw-field-label-col">
-						<label for="sscfw_enable_privacy_policy" class="sscfw-label"><?php echo esc_html__( 'Show Privacy Policy Message', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo wp_kses_post(__( 'Display the privacy policy disclaimer to the customers. You can edit it in WooCommerce → Settings → Accounts & Privacy (or <a href="/wp-admin/admin.php?page=wc-settings&tab=account">click here</a>).', 'storestack-checkout-for-woocommerce' )); ?></p>
+						<label for="sscfw_enable_privacy_policy" class="sscfw-label"><?php esc_html_e( 'Show Privacy Policy Message', 'storestack-checkout-for-woocommerce' ); ?></label>
+						<p class="sscfw-desc"><?php echo wp_kses_post( __( 'Display the privacy policy disclaimer to the customers. You can edit it in WooCommerce → Settings → Accounts & Privacy (or <a href="/wp-admin/admin.php?page=wc-settings&tab=account">click here</a>).', 'storestack-checkout-for-woocommerce' ) ); ?></p>
 					</div>
 					<div class="sscfw-field-control-col">
 						<label class="sscfw-switch">
@@ -954,29 +954,29 @@ class Settings {
 					</div>
 				</div>
 
-                <!-- Terms and Conditions Checkbox -->
+				<!-- Terms and Conditions Checkbox -->
 				<div class="sscfw-field-row">
 					<div class="sscfw-field-label-col">
-						<label for="sscfw_enable_terms_conditions" class="sscfw-label"><?php echo esc_html__( 'Show Terms and Conditions Checkbox', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo wp_kses_post(__( 'Customers will be required to accept the terms and conditions before completing their purchase. You must create and assign a "Terms and Conditions" page in WooCommerce → Settings → Advanced (or <a href="/wp-admin/admin.php?page=wc-settings&tab=advanced">click here</a>).', 'storestack-checkout-for-woocommerce' )); ?></p>
+						<label for="sscfw_enable_terms_conditions" class="sscfw-label"><?php esc_html_e( 'Show Terms and Conditions Checkbox', 'storestack-checkout-for-woocommerce' ); ?></label>
+						<p class="sscfw-desc"><?php echo wp_kses_post( __( 'Customers will be required to accept the terms and conditions before completing their purchase. You must create and assign a "Terms and Conditions" page in WooCommerce → Settings → Advanced (or <a href="/wp-admin/admin.php?page=wc-settings&tab=advanced">click here</a>).', 'storestack-checkout-for-woocommerce' ) ); ?></p>
 					</div>
 					<div class="sscfw-field-control-col">
 						<label class="sscfw-switch">
-							<input type="checkbox" id="sscfw_enable_terms_conditions" name="sscfw_settings[enable_terms_conditions]" value="yes" <?php checked( $settings['enable_terms_conditions'], 'yes' ); ?>>
+							<input type="checkbox" id="sscfw_enable_terms_conditions" name="sscfw_settings[enable_terms_conditions]" value="yes" class="sscfw-toggle-switch" data-target="#sscfw_terms_is_checked_default" <?php checked( $settings['enable_terms_conditions'], 'yes' ); ?>>
 							<span class="sscfw-slider"></span>
 						</label>
 					</div>
 				</div>
 
-                <!-- Check Terms and Conditions by Default -->
-				<div class="sscfw-field-row sscfw-field-row-indented" <?php echo 'yes' === $settings['enable_terms_conditions'] ? '' : 'style="display: none;"'; ?>>
+				<!-- Check Terms and Conditions by Default -->
+				<div class="sscfw-field-row sscfw-field-row-indented sscfw-toggleable-field" <?php echo 'yes' === $settings['enable_terms_conditions'] ? '' : 'style="display: none;"'; ?>>
 					<div class="sscfw-field-label-col">
-						<label for="sscfw_terms_conditions_checked_default" class="sscfw-label"><?php echo esc_html__( 'Check Terms and Conditions by Default', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo wp_kses_post(__( 'The terms and conditions checkbox will be pre-checked when the customer reaches the checkout page.', 'storestack-checkout-for-woocommerce' )); ?></p>
+						<label for="sscfw_terms_is_checked_default" class="sscfw-label"><?php esc_html_e( 'Check Terms and Conditions by Default', 'storestack-checkout-for-woocommerce' ); ?></label>
+						<p class="sscfw-desc"><?php echo wp_kses_post( __( 'The terms and conditions checkbox will be pre-checked when the customer reaches the checkout page.', 'storestack-checkout-for-woocommerce' ) ); ?></p>
 					</div>
 					<div class="sscfw-field-control-col">
 						<label class="sscfw-switch">
-							<input type="checkbox" id="sscfw_terms_conditions_checked_default" name="sscfw_settings[terms_conditions_checked_default]" value="yes" <?php checked( $settings['terms_conditions_checked_default'], 'yes' ); ?>>
+							<input type="checkbox" id="sscfw_terms_is_checked_default" name="sscfw_settings[terms_is_checked_default]" value="yes" <?php checked( $settings['terms_is_checked_default'], 'yes' ); ?>>
 							<span class="sscfw-slider"></span>
 						</label>
 					</div>
@@ -996,44 +996,72 @@ class Settings {
 		<div class="sscfw-card">
 			<div class="sscfw-card-header">
 				<div>
-					<h2 class="sscfw-card-title"><?php echo esc_html__( 'Order Received / Thank You Page', 'storestack-checkout-for-woocommerce' ); ?></h2>
-					<p class="sscfw-card-desc"><?php echo esc_html__( 'Manage customer messaging and sections displayed immediately following a successful purchase.', 'storestack-checkout-for-woocommerce' ); ?></p>
+					<h2 class="sscfw-card-title"><?php esc_html_e( 'Order Received / Thank You Page', 'storestack-checkout-for-woocommerce' ); ?></h2>
+					<p class="sscfw-card-desc"><?php esc_html_e( 'Manage customer messaging and sections displayed immediately following a successful purchase.', 'storestack-checkout-for-woocommerce' ); ?></p>
 				</div>
 			</div>
 			<div class="sscfw-card-body">
 				<!-- Heading -->
 				<div class="sscfw-field-row">
 					<div class="sscfw-field-label-col">
-						<label for="sscfw_thankyou_title" class="sscfw-label"><?php echo esc_html__( 'Page Heading', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo esc_html__( 'Main greeting shown to the buyer at the top of the confirmation screen.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						<label for="sscfw_thankyou_title" class="sscfw-label"><?php esc_html_e( 'Page Heading', 'storestack-checkout-for-woocommerce' ); ?></label>
+						<p class="sscfw-desc"><?php esc_html_e( 'Main greeting shown to the buyer at the top of the confirmation screen.', 'storestack-checkout-for-woocommerce' ); ?></p>
 					</div>
 					<div class="sscfw-field-control-col">
-						<input type="text" id="sscfw_thankyou_title" name="sscfw_settings[thankyou_title]" value="<?php echo esc_attr( $settings['thankyou_title'] ); ?>" class="sscfw-input-text" placeholder="<?php echo esc_attr__( 'Thank you for your order!', 'storestack-checkout-for-woocommerce' ); ?>">
+
+						<span class="sscfw-field-hint">
+							<span class="sscfw-hint-icon" tabindex="0" role="button" aria-label="<?php esc_attr_e( 'Available placeholders', 'storestack-checkout-for-woocommerce' ); ?>">
+								<svg stroke-width="1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+									<path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
+								</svg>
+							</span>
+							<span role="tooltip" class="sscfw-tooltip">
+								<span class="sscfw-tooltip-title"><?php esc_html_e( 'Available placeholders:', 'storestack-checkout-for-woocommerce' ); ?></span>
+								<code>{billing_first_name}</code> <code>{billing_last_name}</code> <code>{billing_email}</code> <code>{shipping_first_name}</code> <code>{shipping_last_name}</code>
+							</span>
+						</span>
+
+						<input type="text" id="sscfw_thankyou_title" name="sscfw_settings[thankyou_title]" value="<?php echo esc_attr( $settings['thankyou_title'] ); ?>" class="sscfw-input-text" placeholder="<?php esc_attr_e( 'Thank you, {billing_first_name}!', 'storestack-checkout-for-woocommerce' ); ?>">
 					</div>
 				</div>
 
 				<!-- Instructions / Subtitle -->
-				<div class="sscfw-field-row sscfw-field-row-full">
-					<div class="sscfw-field-label-col">
-						<label for="sscfw_thankyou_message" class="sscfw-label"><?php echo esc_html__( 'Customer Instructions / Message', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo esc_html__( 'Subheading guidance explaining order confirmation emails, fulfillment steps, or next actions.', 'storestack-checkout-for-woocommerce' ); ?></p>
+				<div class="sscfw-toggle-field">
+					<div class="sscfw-toggle-field-header">
+						<div class="sscfw-field-label-col">
+							<label for="sscfw_enable_thankyou_message" class="sscfw-label"><?php esc_html_e( 'Customer Instructions / Message', 'storestack-checkout-for-woocommerce' ); ?></label>
+							<p class="sscfw-desc"><?php esc_html_e( 'Subheading guidance explaining order confirmation emails, fulfillment steps, or next actions.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						</div>
+						<div class="sscfw-field-control-col">
+							<label class="sscfw-switch">
+								<input type="checkbox" id="sscfw_enable_thankyou_message" name="sscfw_settings[enable_thankyou_message]" value="yes" class="sscfw-toggle-switch" data-target="#sscfw_thankyou_message" <?php checked( $settings['enable_thankyou_message'], 'yes' ); ?>>
+								<span class="sscfw-slider"></span>
+							</label>
+						</div>
 					</div>
-					<div class="sscfw-field-control-col">
-						<textarea id="sscfw_thankyou_message" name="sscfw_settings[thankyou_message]" rows="3" class="sscfw-textarea" placeholder="<?php echo esc_attr__( 'Your order has been received and is being processed.', 'storestack-checkout-for-woocommerce' ); ?>"><?php echo esc_textarea( $settings['thankyou_message'] ); ?></textarea>
+					<div class="sscfw-toggle-field-body sscfw-toggleable-field" <?php echo 'yes' === $settings['enable_thankyou_message'] ? '' : 'style="display: none;"'; ?>>
+						<textarea id="sscfw_thankyou_message" name="sscfw_settings[thankyou_message]" rows="3" class="sscfw-textarea" placeholder="<?php esc_attr_e( 'Your order has been received and is being processed.', 'storestack-checkout-for-woocommerce' ); ?>"><?php echo esc_textarea( $settings['thankyou_message'] ); ?></textarea>
+						<p class="sscfw-desc"><?php esc_html_e( 'Basic HTML tags such as <a>, <span>, <p>, <strong>, <em> are permitted.', 'storestack-checkout-for-woocommerce' ); ?></p>
 					</div>
 				</div>
 
-				<!-- Show Order Details -->
-				<div class="sscfw-field-row">
-					<div class="sscfw-field-label-col">
-						<label for="sscfw_show_order_details" class="sscfw-label"><?php echo esc_html__( 'Display Order Summary & Items', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo esc_html__( 'Show purchased line items, shipping address, and payment method details.', 'storestack-checkout-for-woocommerce' ); ?></p>
+				<!-- Order Info Notice -->
+				<div class="sscfw-toggle-field">
+					<div class="sscfw-toggle-field-header">
+						<div class="sscfw-field-label-col">
+							<label for="sscfw_enable_order_info_message" class="sscfw-label"><?php esc_html_e( 'Order Info Notice', 'storestack-checkout-for-woocommerce' ); ?></label>
+							<p class="sscfw-desc"><?php esc_html_e( 'Instructions or message to display to customers regarding their order information.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						</div>
+						<div class="sscfw-field-control-col">
+							<label class="sscfw-switch">
+								<input type="checkbox" id="sscfw_enable_order_info_message" name="sscfw_settings[enable_order_info_message]" value="yes" class="sscfw-toggle-switch" data-target="#sscfw_order_info_message" <?php checked( $settings['enable_order_info_message'], 'yes' ); ?>>
+								<span class="sscfw-slider"></span>
+							</label>
+						</div>
 					</div>
-					<div class="sscfw-field-control-col">
-						<label class="sscfw-switch">
-							<input type="checkbox" id="sscfw_show_order_details" name="sscfw_settings[show_order_details]" value="yes" <?php checked( $settings['show_order_details'], 'yes' ); ?>>
-							<span class="sscfw-slider"></span>
-						</label>
+					<div class="sscfw-toggle-field-body sscfw-toggleable-field" <?php echo 'yes' === $settings['enable_order_info_message'] ? '' : 'style="display: none;"'; ?>>
+						<textarea id="sscfw_order_info_message" name="sscfw_settings[order_info_message]" rows="3" class="sscfw-textarea" placeholder="<?php esc_html_e( 'Review the information below carefully. If you need to correct any details, please contact us as soon as possible.', 'storestack-checkout-for-woocommerce' ); ?>"><?php echo esc_textarea( $settings['order_info_message'] ); ?></textarea>
+						<p class="sscfw-desc"><?php esc_html_e( 'Basic HTML tags such as <a>, <span>, <p>, <strong>, <em> are permitted.', 'storestack-checkout-for-woocommerce' ); ?></p>
 					</div>
 				</div>
 			</div>
@@ -1051,15 +1079,15 @@ class Settings {
 		<div class="sscfw-card">
 			<div class="sscfw-card-header">
 				<div>
-					<h2 class="sscfw-card-title"><?php echo esc_html__( 'Custom CSS Overrides', 'storestack-checkout-for-woocommerce' ); ?></h2>
-					<p class="sscfw-card-desc"><?php echo esc_html__( 'Inject custom styling rules specifically on checkout and order confirmation pages.', 'storestack-checkout-for-woocommerce' ); ?></p>
+					<h2 class="sscfw-card-title"><?php esc_html_e( 'Custom CSS Overrides', 'storestack-checkout-for-woocommerce' ); ?></h2>
+					<p class="sscfw-card-desc"><?php esc_html_e( 'Inject custom styling rules specifically on checkout and order confirmation pages.', 'storestack-checkout-for-woocommerce' ); ?></p>
 				</div>
 			</div>
 			<div class="sscfw-card-body">
 				<div class="sscfw-field-row sscfw-field-row-full">
 					<div class="sscfw-field-label-col">
-						<label for="sscfw_custom_css" class="sscfw-label"><?php echo esc_html__( 'Custom CSS Rules', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo esc_html__( 'Do not include &lt;style&gt; tags. These rules will be automatically scoped and output into the dynamic checkout stylesheet.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						<label for="sscfw_custom_css" class="sscfw-label"><?php esc_html_e( 'Custom CSS Rules', 'storestack-checkout-for-woocommerce' ); ?></label>
+						<p class="sscfw-desc"><?php esc_html_e( 'Do not include &lt;style&gt; tags. These rules will be automatically scoped and output into the dynamic checkout stylesheet.', 'storestack-checkout-for-woocommerce' ); ?></p>
 					</div>
 					<div class="sscfw-field-control-col">
 						<textarea id="sscfw_custom_css" name="sscfw_settings[custom_css]" rows="10" class="sscfw-code-editor" placeholder="/* Custom CSS */&#10;.storestack-checkout-header {&#10;    /* custom rules */&#10;}"><?php echo esc_textarea( $settings['custom_css'] ); ?></textarea>
@@ -1068,7 +1096,7 @@ class Settings {
 
 				<!-- Quick Reference Selectors -->
 				<div class="sscfw-info-box">
-					<h4 class="sscfw-info-box-title"><?php echo esc_html__( 'Helpful CSS Selectors Quick Reference', 'storestack-checkout-for-woocommerce' ); ?></h4>
+					<h4 class="sscfw-info-box-title"><?php esc_html_e( 'Helpful CSS Selectors Quick Reference', 'storestack-checkout-for-woocommerce' ); ?></h4>
 					<div class="sscfw-selectors-grid">
 						<code>.storestack-checkout-header</code>
 						<code>.storestack-checkout-footer</code>
@@ -1096,38 +1124,38 @@ class Settings {
 		<div class="sscfw-card">
 			<div class="sscfw-card-header">
 				<div>
-					<h2 class="sscfw-card-title"><?php echo esc_html__( 'System Environment & Diagnostics', 'storestack-checkout-for-woocommerce' ); ?></h2>
-					<p class="sscfw-card-desc"><?php echo esc_html__( 'System specifications and plugin environment details.', 'storestack-checkout-for-woocommerce' ); ?></p>
+					<h2 class="sscfw-card-title"><?php esc_html_e( 'System Environment & Diagnostics', 'storestack-checkout-for-woocommerce' ); ?></h2>
+					<p class="sscfw-card-desc"><?php esc_html_e( 'System specifications and plugin environment details.', 'storestack-checkout-for-woocommerce' ); ?></p>
 				</div>
 			</div>
 			<div class="sscfw-card-body">
 				<div class="sscfw-diagnostics-grid">
 					<div class="sscfw-diag-item">
-						<span class="sscfw-diag-label"><?php echo esc_html__( 'StoreStack Checkout Version', 'storestack-checkout-for-woocommerce' ); ?></span>
+						<span class="sscfw-diag-label"><?php esc_html_e( 'StoreStack Checkout Version', 'storestack-checkout-for-woocommerce' ); ?></span>
 						<span class="sscfw-diag-value"><?php echo esc_html( SSCFW_PLUGIN_VERSION ); ?></span>
 					</div>
 					<div class="sscfw-diag-item">
-						<span class="sscfw-diag-label"><?php echo esc_html__( 'WooCommerce Version', 'storestack-checkout-for-woocommerce' ); ?></span>
+						<span class="sscfw-diag-label"><?php esc_html_e( 'WooCommerce Version', 'storestack-checkout-for-woocommerce' ); ?></span>
 						<span class="sscfw-diag-value"><?php echo esc_html( $wc_version ); ?></span>
 					</div>
 					<div class="sscfw-diag-item">
-						<span class="sscfw-diag-label"><?php echo esc_html__( 'WordPress Version', 'storestack-checkout-for-woocommerce' ); ?></span>
+						<span class="sscfw-diag-label"><?php esc_html_e( 'WordPress Version', 'storestack-checkout-for-woocommerce' ); ?></span>
 						<span class="sscfw-diag-value"><?php echo esc_html( $wp_version ); ?></span>
 					</div>
 					<div class="sscfw-diag-item">
-						<span class="sscfw-diag-label"><?php echo esc_html__( 'PHP Version', 'storestack-checkout-for-woocommerce' ); ?></span>
+						<span class="sscfw-diag-label"><?php esc_html_e( 'PHP Version', 'storestack-checkout-for-woocommerce' ); ?></span>
 						<span class="sscfw-diag-value"><?php echo esc_html( PHP_VERSION ); ?></span>
 					</div>
 					<div class="sscfw-diag-item">
-						<span class="sscfw-diag-label"><?php echo esc_html__( 'HPOS Compatibility', 'storestack-checkout-for-woocommerce' ); ?></span>
-						<span class="sscfw-diag-value sscfw-diag-badge-yes"><?php echo esc_html__( 'Yes (Declared)', 'storestack-checkout-for-woocommerce' ); ?></span>
+						<span class="sscfw-diag-label"><?php esc_html_e( 'HPOS Compatibility', 'storestack-checkout-for-woocommerce' ); ?></span>
+						<span class="sscfw-diag-value sscfw-diag-badge-yes"><?php esc_html_e( 'Yes (Declared)', 'storestack-checkout-for-woocommerce' ); ?></span>
 					</div>
 					<div class="sscfw-diag-item">
-						<span class="sscfw-diag-label"><?php echo esc_html__( 'Checkout Template Status', 'storestack-checkout-for-woocommerce' ); ?></span>
+						<span class="sscfw-diag-label"><?php esc_html_e( 'Checkout Template Status', 'storestack-checkout-for-woocommerce' ); ?></span>
 						<span class="sscfw-diag-value <?php echo 'yes' === $settings['checkout_enabled'] ? 'sscfw-diag-badge-yes' : 'sscfw-diag-badge-no'; ?>"><?php echo 'yes' === $settings['checkout_enabled'] ? esc_html__( 'Enabled', 'storestack-checkout-for-woocommerce' ) : esc_html__( 'Disabled', 'storestack-checkout-for-woocommerce' ); ?></span>
 					</div>
-                    <div class="sscfw-diag-item">
-						<span class="sscfw-diag-label"><?php echo esc_html__( 'Thank You Template Status', 'storestack-checkout-for-woocommerce' ); ?></span>
+					<div class="sscfw-diag-item">
+						<span class="sscfw-diag-label"><?php esc_html_e( 'Thank You Template Status', 'storestack-checkout-for-woocommerce' ); ?></span>
 						<span class="sscfw-diag-value <?php echo 'yes' === $settings['thankyou_enabled'] ? 'sscfw-diag-badge-yes' : 'sscfw-diag-badge-no'; ?>"><?php echo 'yes' === $settings['thankyou_enabled'] ? esc_html__( 'Enabled', 'storestack-checkout-for-woocommerce' ) : esc_html__( 'Disabled', 'storestack-checkout-for-woocommerce' ); ?></span>
 					</div>
 				</div>
@@ -1138,8 +1166,8 @@ class Settings {
 		<div class="sscfw-card">
 			<div class="sscfw-card-header">
 				<div>
-					<h2 class="sscfw-card-title"><?php echo esc_html__( 'Developer Filters & Action Hooks', 'storestack-checkout-for-woocommerce' ); ?></h2>
-					<p class="sscfw-card-desc"><?php echo esc_html__( 'StoreStack Checkout provides modern filters for easy customization and code expansion.', 'storestack-checkout-for-woocommerce' ); ?></p>
+					<h2 class="sscfw-card-title"><?php esc_html_e( 'Developer Filters & Action Hooks', 'storestack-checkout-for-woocommerce' ); ?></h2>
+					<p class="sscfw-card-desc"><?php esc_html_e( 'StoreStack Checkout provides modern filters for easy customization and code expansion.', 'storestack-checkout-for-woocommerce' ); ?></p>
 				</div>
 			</div>
 			<div class="sscfw-card-body">
@@ -1147,46 +1175,46 @@ class Settings {
 					<table class="sscfw-hooks-table">
 						<thead>
 							<tr>
-								<th><?php echo esc_html__( 'Hook Name', 'storestack-checkout-for-woocommerce' ); ?></th>
-								<th><?php echo esc_html__( 'Type', 'storestack-checkout-for-woocommerce' ); ?></th>
-								<th><?php echo esc_html__( 'Description', 'storestack-checkout-for-woocommerce' ); ?></th>
+								<th><?php esc_html_e( 'Hook Name', 'storestack-checkout-for-woocommerce' ); ?></th>
+								<th><?php esc_html_e( 'Type', 'storestack-checkout-for-woocommerce' ); ?></th>
+								<th><?php esc_html_e( 'Description', 'storestack-checkout-for-woocommerce' ); ?></th>
 							</tr>
 						</thead>
 						<tbody>
 							<tr>
 								<td><code>storestack_checkout_settings_tabs</code></td>
 								<td><span class="sscfw-pill sscfw-pill-filter">Filter</span></td>
-								<td><?php echo esc_html__( 'Add or modify settings tabs in this settings page.', 'storestack-checkout-for-woocommerce' ); ?></td>
+								<td><?php esc_html_e( 'Add or modify settings tabs in this settings page.', 'storestack-checkout-for-woocommerce' ); ?></td>
 							</tr>
 							<tr>
 								<td><code>storestack_checkout_style_settings</code></td>
 								<td><span class="sscfw-pill sscfw-pill-filter">Filter</span></td>
-								<td><?php echo esc_html__( 'Filter style settings before dynamic CSS variable generation.', 'storestack-checkout-for-woocommerce' ); ?></td>
+								<td><?php esc_html_e( 'Filter style settings before dynamic CSS variable generation.', 'storestack-checkout-for-woocommerce' ); ?></td>
 							</tr>
 							<tr>
 								<td><code>storestack_checkout_override_template</code></td>
 								<td><span class="sscfw-pill sscfw-pill-filter">Filter</span></td>
-								<td><?php echo esc_html__( 'Customize the main checkout template file path.', 'storestack-checkout-for-woocommerce' ); ?></td>
+								<td><?php esc_html_e( 'Customize the main checkout template file path.', 'storestack-checkout-for-woocommerce' ); ?></td>
 							</tr>
 							<tr>
 								<td><code>storestack_checkout_settings_general_extra</code></td>
 								<td><span class="sscfw-pill sscfw-pill-action">Action</span></td>
-								<td><?php echo esc_html__( 'Hook to output additional fields inside the General settings tab.', 'storestack-checkout-for-woocommerce' ); ?></td>
+								<td><?php esc_html_e( 'Hook to output additional fields inside the General settings tab.', 'storestack-checkout-for-woocommerce' ); ?></td>
 							</tr>
 							<tr>
 								<td><code>storestack_checkout_settings_checkout_extra</code></td>
 								<td><span class="sscfw-pill sscfw-pill-action">Action</span></td>
-								<td><?php echo esc_html__( 'Hook to output additional fields inside the Checkout Experience tab.', 'storestack-checkout-for-woocommerce' ); ?></td>
+								<td><?php esc_html_e( 'Hook to output additional fields inside the Checkout Experience tab.', 'storestack-checkout-for-woocommerce' ); ?></td>
 							</tr>
 							<tr>
 								<td><code>storestack_checkout_settings_thankyou_extra</code></td>
 								<td><span class="sscfw-pill sscfw-pill-action">Action</span></td>
-								<td><?php echo esc_html__( 'Hook to output additional fields inside the Thank You Page tab.', 'storestack-checkout-for-woocommerce' ); ?></td>
+								<td><?php esc_html_e( 'Hook to output additional fields inside the Thank You Page tab.', 'storestack-checkout-for-woocommerce' ); ?></td>
 							</tr>
 							<tr>
 								<td><code>storestack_checkout_after_save_settings</code></td>
 								<td><span class="sscfw-pill sscfw-pill-action">Action</span></td>
-								<td><?php echo esc_html__( 'Fires immediately after settings are saved to database.', 'storestack-checkout-for-woocommerce' ); ?></td>
+								<td><?php esc_html_e( 'Fires immediately after settings are saved to database.', 'storestack-checkout-for-woocommerce' ); ?></td>
 							</tr>
 						</tbody>
 					</table>

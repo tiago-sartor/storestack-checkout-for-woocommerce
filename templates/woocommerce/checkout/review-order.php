@@ -2,8 +2,6 @@
 /**
  * Review order table
  *
- * This template can be overridden by copying it to yourtheme/woocommerce/checkout/review-order.php.
- *
  * @see https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
  * @version 5.2.0
@@ -12,8 +10,8 @@
 declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
 
-$sscfw_settings = get_option('sscfw_settings', array());
-$sscfw_coupons_enabled = (is_array($sscfw_settings) && ! empty($sscfw_settings['enable_coupons'])) ? (string) $sscfw_settings['enable_coupons'] : 'yes';
+$sscfw_settings        = get_option( 'sscfw_settings', array() );
+$sscfw_coupons_enabled = ! empty( $sscfw_settings['enable_coupons'] ) ? (string) $sscfw_settings['enable_coupons'] : 'yes';
 ?>
 
 <div class="shop_table woocommerce-checkout-review-order-table">
@@ -28,12 +26,19 @@ $sscfw_coupons_enabled = (is_array($sscfw_settings) && ! empty($sscfw_settings['
 			$_product = apply_filters( 'woocommerce_cart_item_product', $cart_item['data'], $cart_item, $cart_item_key );
 
 			if ( $_product && $_product->exists() && $cart_item['quantity'] > 0 && apply_filters( 'woocommerce_checkout_cart_item_visible', true, $cart_item, $cart_item_key ) ) {
-				$product_name       = apply_filters( 'woocommerce_cart_item_name', $_product->get_name(), $cart_item, $cart_item_key );
-				$product_thumbnail  = apply_filters( 'woocommerce_cart_item_thumbnail', $_product->get_image(), $cart_item, $cart_item_key );
-				$product_quantity   = apply_filters( 'woocommerce_checkout_cart_item_quantity', $cart_item['quantity'], $cart_item, $cart_item_key );
-				$product_price      = apply_filters( 'woocommerce_cart_item_price', WC()->cart->get_product_price( $_product ), $cart_item, $cart_item_key );
-				$product_attributes = $cart_item['variation'] ?? array();
-				$product_subtotal   = apply_filters( 'woocommerce_cart_item_subtotal', WC()->cart->get_product_subtotal( $_product, $cart_item['quantity'] ), $cart_item, $cart_item_key );
+				/**
+				 * Filter the product name for the cart item.
+				 *
+				 * We use get_title() instead of get_name() to fetch the product title without attributes.
+				 *
+				 * @package StoreStackCheckoutForWooCommerce
+				 * @since 1.0.0
+				 */
+				$product_name      = apply_filters( 'woocommerce_cart_item_name', $_product->get_title(), $cart_item, $cart_item_key );
+				$product_thumbnail = apply_filters( 'woocommerce_cart_item_thumbnail', $_product->get_image(), $cart_item, $cart_item_key );
+				$product_quantity  = apply_filters( 'woocommerce_checkout_cart_item_quantity', $cart_item['quantity'], $cart_item, $cart_item_key );
+				$product_price     = apply_filters( 'woocommerce_cart_item_price', WC()->cart->get_product_price( $_product ), $cart_item, $cart_item_key );
+				$product_subtotal  = apply_filters( 'woocommerce_cart_item_subtotal', WC()->cart->get_product_subtotal( $_product, $cart_item['quantity'] ), $cart_item, $cart_item_key );
 				?>
 				<li class="cart_item flex py-3.5 text-sm gap-6">
 
@@ -54,22 +59,7 @@ $sscfw_coupons_enabled = (is_array($sscfw_settings) && ! empty($sscfw_settings['
 								<?php echo wp_kses_post( $product_name ); ?>
 							</h4>
 
-							<?php if ( ! empty( $product_attributes ) ) : ?>
-								<div class="mt-0.5 space-y-0.5">
-									<?php
-									foreach ( $product_attributes as $attribute_name => $attribute_value ) :
-										$attribute_name = str_replace( 'attribute_', '', $attribute_name );
-										$_term          = get_term_by( 'slug', $attribute_value, $attribute_name );
-										$attr_label     = wc_attribute_label( $attribute_name, $_product );
-										$attr_val       = $_term ? apply_filters( 'woocommerce_variation_option_name', $_term->name, $_term, $attribute_name, $_product ) : $attribute_value;
-										?>
-										<p class="text-xs">
-											<span class="text-neutral-500"><?php echo esc_html( $attr_label ); ?>:</span>
-											<span class="font-medium text-neutral-700"><?php echo esc_html( $attr_val ); ?></span>
-										</p>
-									<?php endforeach; ?>
-								</div>
-							<?php endif; ?>
+							<?php echo wc_get_formatted_cart_item_data( $cart_item, false, $product_name ); ?>
 						</div>
 
 						<span class="font-medium whitespace-nowrap shrink-0">
@@ -145,11 +135,15 @@ $sscfw_coupons_enabled = (is_array($sscfw_settings) && ! empty($sscfw_settings['
 			<span class="font-medium whitespace-nowrap"><?php wc_cart_totals_subtotal_html(); ?></span>
 		</div>
 
-		<?php $discount_total = WC()->cart->get_discount_total(); ?>
+		<?php
+		$discount_total = WC()->cart->display_prices_including_tax()
+			? (float) WC()->cart->get_discount_total() + (float) WC()->cart->get_discount_tax()
+			: (float) WC()->cart->get_discount_total();
+		?>
 		<?php if ( $discount_total > 0 ) : ?>
 			<div class="cart-discount flex justify-between items-center">
-				<span><?php echo esc_html__( 'Discount', 'woocommerce' ); ?></span>
-				<span class="font-semibold text-emerald-600 whitespace-nowrap"><?php echo wp_kses_post( '-' . wc_price( $discount_total ) ); ?></span>
+				<span><?php esc_html_e( 'Discount', 'woocommerce' ); ?></span>
+				<span class="font-semibold text-emerald-600 whitespace-nowrap"><?php echo wp_kses_post( '-' . wc_price( $discount_total, array( 'currency' => get_woocommerce_currency() ) ) ); ?></span>
 			</div>
 		<?php endif; ?>
 
@@ -170,19 +164,36 @@ $sscfw_coupons_enabled = (is_array($sscfw_settings) && ! empty($sscfw_settings['
 			<?php do_action( 'woocommerce_review_order_after_shipping' ); ?>
 		<?php endif; ?>
 
+		<?php if ( wc_tax_enabled() && ! WC()->cart->display_prices_including_tax() ) : ?>
+			<?php if ( 'itemized' === get_option( 'woocommerce_tax_total_display' ) ) : ?>
+				<?php foreach ( WC()->cart->get_tax_totals() as $code => $tax ) : ?>
+					<div class="tax-rate tax-rate-<?php echo esc_attr( sanitize_title( $code ) ); ?> flex justify-between items-center">
+						<span><?php echo esc_html( $tax->label ); ?></span>
+						<span class="font-medium whitespace-nowrap"><?php echo wp_kses_post( $tax->formatted_amount ); ?></span>
+					</div>
+				<?php endforeach; ?>
+			<?php else : ?>
+				<div class="tax-total flex justify-between items-center">
+					<span><?php echo esc_html( WC()->countries->tax_or_vat() ); ?></span>
+					<span class="font-medium whitespace-nowrap"><?php wc_cart_totals_taxes_total_html(); ?></span>
+				</div>
+			<?php endif; ?>
+		<?php endif; ?>
+
 	</div>
 
 	<?php do_action( 'woocommerce_review_order_before_order_total' ); ?>
 
 	<!-- Total Line -->
 	<div class="order-total flex items-baseline justify-between mt-2 pt-4 border-t border-neutral-100">
-		<div class="flex flex-col">
-			<span class="text-lg font-bold"><?php esc_html_e( 'Total', 'woocommerce' ); ?></span>
-		</div>
+		<span class="text-lg font-bold"><?php esc_html_e( 'Total', 'woocommerce' ); ?></span>
+		
 		<div class="flex items-baseline gap-2">
-			<span class="text-xs font-semibold text-neutral-500 uppercase tracking-wider"><?php echo esc_html( get_woocommerce_currency() ); ?></span>
+			<span class="text-xs font-semibold text-neutral-500 uppercase tracking-wider">
+				<?php echo esc_html( get_woocommerce_currency() ); ?>
+			</span>
 			<span class="text-xl font-bold tracking-tight whitespace-nowrap">
-				<?php echo wp_kses_post( WC()->cart->get_total() ); ?>
+				<?php wc_cart_totals_order_total_html(); ?>
 			</span>
 		</div>
 	</div>

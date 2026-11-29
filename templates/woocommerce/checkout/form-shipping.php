@@ -2,8 +2,6 @@
 /**
  * Checkout shipping information form
  *
- * This template can be overridden by copying it to yourtheme/woocommerce/checkout/form-shipping.php.
- *
  * @see     https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
  * @version 3.6.0
@@ -27,7 +25,7 @@ uasort(
 	<?php if ( true === WC()->cart->needs_shipping_address() ) : ?>
 
 		<div id="ship-to-different-address">
-			<label class="inline-flex items-center gap-3 cursor-pointer select-none my-4 text-sm hover:underline transition-colors">
+			<label class="inline-flex items-center gap-3 cursor-pointer select-none text-sm hover:underline transition-colors">
 				<input
 					id="ship-to-different-address-checkbox"
 					class="size-4.5 rounded-md border-neutral-300 focus:ring-neutral-900 cursor-pointer accent-neutral-900"
@@ -39,11 +37,11 @@ uasort(
 			</label>
 		</div>
 
-		<div class="relative mt-4 mb-8 shipping_address">
+		<div class="shipping_address relative">
 
 			<?php
-			if ( file_exists( SSCFW_PLUGIN_PATH . 'templates/woocommerce/components/loading-spinner.php' ) ) {
-				wc_get_template( 'components/loading-spinner.php' );
+			if ( file_exists( SSCFW_PLUGIN_PATH . 'templates/woocommerce/custom/loading-spinner.php' ) ) {
+				wc_get_template( 'custom/loading-spinner.php' );
 			}
 			?>
 
@@ -51,12 +49,12 @@ uasort(
 
 			<div class="woocommerce-shipping-fields__field-wrapper">
 
-				<h2 class="text-lg font-semibold tracking-tight mb-4">
+				<h2 class="text-lg font-semibold tracking-tight my-4">
 					<?php esc_html_e( 'Shipping address', 'woocommerce' ); ?>
 				</h2>
 
 				<?php $layout_class = class_exists( 'Extra_Checkout_Fields_For_Brazil' ) ? 'layout-brazilian' : 'layout-international'; ?>
-				<div class="checkout-fields-flow flex flex-wrap gap-3 <?php echo esc_attr( $layout_class ); ?>">
+				<div class="checkout-fields-flow flex flex-wrap gap-3 mb-6 <?php echo esc_attr( $layout_class ); ?>">
 					<?php
 					foreach ( $fields as $key => $field ) {
 						$field['placeholder'] = '';

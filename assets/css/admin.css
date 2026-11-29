@@ -345,13 +345,15 @@
 	border-radius: var(--sscfw-admin-radius-lg);
 	box-shadow: var(--sscfw-admin-shadow-sm);
 	margin-bottom: 24px;
-	overflow: hidden;
+	overflow: visible;
 }
 
 .sscfw-card-header {
 	padding: 20px 24px;
 	border-bottom: 1px solid var(--sscfw-admin-border);
 	background: #ffffff;
+	border-top-left-radius: var(--sscfw-admin-radius-lg);
+	border-top-right-radius: var(--sscfw-admin-radius-lg);
 }
 
 .sscfw-card-title {
@@ -391,6 +393,7 @@
 .sscfw-field-row-full {
 	flex-direction: column;
 	align-items: stretch;
+    column-gap: 16px;
 }
 
 .sscfw-field-row-indented {
@@ -409,18 +412,72 @@
 	justify-content: flex-end;
 }
 
-.sscfw-field-row-full .sscfw-field-label-col,
-.sscfw-field-row-full .sscfw-field-control-col {
-	flex: 1 1 100%;
-	max-width: 100%;
-	justify-content: flex-start;
-}
-
 .sscfw-field-control-inline {
 	display: flex;
 	align-items: center;
 	gap: 16px;
 	justify-content: flex-start;
+}
+
+/* -------------------------------------------------------------------------
+   Toggleable Field Rows (Switch Header + Collapsible Textarea/Content)
+   ------------------------------------------------------------------------- */
+.sscfw-toggle-field {
+	display: flex;
+	flex-direction: column;
+	padding: 20px 0;
+	border-top: 1px solid var(--sscfw-admin-border-subtle);
+	gap: 14px;
+}
+
+.sscfw-toggle-field:first-child {
+	border-top: none;
+}
+
+.sscfw-toggle-field-header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 24px;
+	width: 100%;
+}
+
+.sscfw-toggle-field-body {
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 16px 18px;
+	background: #f8fafc;
+	border: 1px solid var(--sscfw-admin-border);
+	border-radius: var(--sscfw-admin-radius-md);
+	box-sizing: border-box;
+}
+
+.sscfw-toggle-field-body:focus-within {
+	border-color: #cbd5e1;
+	background: #ffffff;
+	box-shadow: var(--sscfw-admin-shadow-sm);
+}
+
+.sscfw-toggle-field-body .sscfw-textarea {
+	width: 100%;
+	max-width: 100%;
+	min-height: 84px;
+	font-size: 13px;
+	line-height: 1.6;
+	background: #ffffff;
+	border: 1px solid var(--sscfw-admin-border);
+	border-radius: var(--sscfw-admin-radius-sm);
+	padding: 10px 14px;
+	resize: vertical;
+	box-sizing: border-box;
+}
+
+.sscfw-toggle-field-body .sscfw-textarea:focus {
+	outline: none;
+	border-color: var(--sscfw-admin-accent);
+	box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
 
 /* -------------------------------------------------------------------------
@@ -602,6 +659,113 @@
 	outline: none;
 	border-color: #38bdf8;
 	box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+}
+
+/* -------------------------------------------------------------------------
+   Field Hints & Tooltips
+   ------------------------------------------------------------------------- */
+.sscfw-field-hint {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	margin-right: 10px;
+	flex-shrink: 0;
+}
+
+.sscfw-hint-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	user-select: none;
+	flex-shrink: 0;
+	padding: 0;
+}
+
+.sscfw-hint-icon svg {
+    color: #171717;
+	width: 16px;
+	height: 16px;
+}
+.sscfw-field-hint:hover svg,
+.sscfw-field-hint:focus svg,
+.sscfw-field-hint:focus-within svg,
+.sscfw-hint-icon:focus-visible svg {
+	transform: scale(1.08);
+	outline: none;
+}
+
+.sscfw-tooltip {
+	position: absolute;
+	top: calc(100% + 8px);
+	left: -4px;
+	z-index: 100;
+	width: 100vw;
+	max-width: min(340px, calc(100vw - 48px));
+	padding: 10px 14px;
+	background: var(--sscfw-admin-primary);
+	color: #ffffff;
+	font-size: 12px;
+	line-height: 1.5;
+	border-radius: var(--sscfw-admin-radius-sm);
+	box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+	transform: translateY(-4px);
+	transition: opacity 0.15s cubic-bezier(0.4, 0, 0.2, 1), transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.15s;
+}
+
+/* Arrow indicator pointing to hint icon */
+.sscfw-tooltip::before {
+	content: '';
+	position: absolute;
+	top: -5px;
+	left: 7px;
+	width: 10px;
+	height: 10px;
+	background: var(--sscfw-admin-primary);
+	transform: rotate(45deg);
+	border-radius: 1px;
+}
+
+/* Invisible bridge so moving cursor from icon to tooltip does not dismiss */
+.sscfw-tooltip::after {
+	content: '';
+	position: absolute;
+	top: -8px;
+	left: 0;
+	right: 0;
+	height: 8px;
+}
+
+/* Show tooltip on hover or keyboard focus */
+.sscfw-field-hint:hover .sscfw-tooltip,
+.sscfw-field-hint:focus-within .sscfw-tooltip {
+	opacity: 1;
+	visibility: visible;
+	pointer-events: auto;
+	transform: translateY(0);
+}
+
+.sscfw-tooltip-title {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 6px;
+	color: #f8fafc;
+}
+
+.sscfw-tooltip code {
+	display: inline-block;
+	background: rgba(255, 255, 255, 0.15);
+	color: #ffffff;
+	padding: 1px 5px;
+	margin: 2px 1px;
+	border-radius: 3px;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	font-size: 11px;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	user-select: all;
 }
 
 /* -------------------------------------------------------------------------
@@ -983,20 +1147,13 @@
 		align-items: stretch;
 	}
 
-	.sscfw-header-actions {
-		justify-content: flex-start;
+	.sscfw-field-label-col {
+		max-width: 65%;
+		flex: 0 1 65%;
 	}
 
-	.sscfw-field-row {
-		flex-direction: column;
-		align-items: stretch;
-	}
-
-	.sscfw-field-label-col,
-	.sscfw-field-control-col {
-		max-width: 100%;
-		flex: 1 1 100%;
-		justify-content: flex-start;
+	.sscfw-toggle-field-header {
+		gap: 16px;
 	}
 
 	.sscfw-input-text,
@@ -1010,6 +1167,22 @@
 	}
 
 	.sscfw-footer-bar-right {
-		justify-content: space-between;
+		justify-content: flex-start;
 	}
+}
+
+@media (max-width: 400px) {
+	.sscfw-header-actions {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+    .sscfw-footer-bar-left {
+        justify-content: center;
+    }
+
+    .sscfw-footer-bar-right {
+        flex-direction: column-reverse;
+		align-items: stretch;
+    }
 }

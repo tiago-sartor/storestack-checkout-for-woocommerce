@@ -2,10 +2,6 @@
 /**
  * Shipping Methods Display
  *
- * In 2.1 we show methods per package. This allows for multiple methods per order if so desired.
- *
- * This template can be overridden by copying it to yourtheme/woocommerce/cart/cart-shipping.php.
- *
  * @see https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
  * @version 8.8.0
@@ -25,9 +21,9 @@ $shipping_total = WC()->cart->get_shipping_total();
 
 	<div class="flex items-center justify-between">
 		<?php echo wp_kses_post( $package_name ); ?>
-		<?php if ( count( $available_methods ) > 1 ) : /* Output only if we have 2 or more methods available */ ?>
+		<?php if ( 1 < count( $available_methods ) ) : /* Output only if we have 2 or more methods available */ ?>
 			<span class="font-medium whitespace-nowrap">
-				<?php echo wp_kses_post( $shipping_total > 0 ? wc_price( $shipping_total ) : __( 'Free', 'woocommerce' ) ); ?>
+				<?php echo wp_kses_post( 0 < $shipping_total ? wc_price( $shipping_total ) : __( 'Free', 'woocommerce' ) ); ?>
 			</span>
 		<?php endif; ?>
 	</div>
@@ -38,14 +34,14 @@ $shipping_total = WC()->cart->get_shipping_total();
 			<ul id="shipping_method" class="woocommerce-shipping-methods mt-3 divide-y divide-neutral-300 border border-neutral-300 rounded-md overflow-clip bg-white">
 				<?php foreach ( $available_methods as $method ) : ?>
 
-					<?php $free_shipping = $method->cost <= 0 && in_array( $method->get_method_id(), array( 'free_shipping', 'local_pickup' ), true ); ?>
+					<?php $free_shipping = 0 >= $method->cost && in_array( $method->get_method_id(), array( 'free_shipping', 'local_pickup' ), true ); ?>
 
 					<li class="group has-checked:bg-neutral-100">
 						<label class="flex cursor-pointer items-center justify-start gap-2 p-2" for="shipping_method_<?php echo esc_attr( $index ); ?>_<?php echo esc_attr( sanitize_title( $method->id ) ); ?>">
 							<input class="shipping_method size-3.5 cursor-pointer accent-current" type="radio" name="shipping_method[<?php echo esc_attr( $index ); ?>]" data-index="<?php echo esc_attr( $index ); ?>" id="shipping_method_<?php echo esc_attr( $index ); ?>_<?php echo esc_attr( sanitize_title( $method->id ) ); ?>" value="<?php echo esc_attr( $method->id ); ?>" <?php checked( $method->id, $chosen_method ); ?>>
 							<div class="flex flex-1 items-center justify-between text-xs">
 								<span class="group-has-checked:font-medium"><?php echo esc_html( $method->get_label() ); ?></span>
-								<span class="font-semibold whitespace-nowrap"><?php echo wp_kses_post( $free_shipping ? __( 'Free', 'woocommerce' ) : wc_price( $method->cost ) ); ?></span>
+								<span class="font-semibold whitespace-nowrap"><?php echo wp_kses_post( $free_shipping ? __( 'Free', 'woocommerce' ) : preg_replace( '/^.*?:/', '', wc_cart_totals_shipping_method_label( $method ) ) ); ?></span>
 							</div>
 						</label>
 

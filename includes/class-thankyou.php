@@ -25,7 +25,24 @@ class ThankYou {
 	public function __construct() {
 		add_filter( 'template_include', array( $this, 'override_thankyou_template' ), 9999 );
 		add_filter( 'woocommerce_locate_template', array( $this, 'override_thankyou_template_parts' ), 9999, 3 );
-        add_action( 'wp_enqueue_scripts', array( $this, 'thankyou_enqueue_scripts' ), 9999 );
+		add_filter( 'woocommerce_order_shipping_to_display_shipped_via', '__return_false', 9999 );
+		add_action( 'wp_enqueue_scripts', array( $this, 'thankyou_enqueue_scripts' ), 9999 );
+	}
+
+	/**
+	 * Determine whether the current request is an active 'thank you' page.
+	 *
+	 * @return bool Whether the custom 'thank you' template should be used.
+	 */
+	private function is_thankyou_page(): bool {
+		$thankyou_page_enabled = false;
+
+		$settings = get_option( 'sscfw_settings', array() );
+		if ( isset( $settings['thankyou_enabled'] ) && 'yes' === $settings['thankyou_enabled'] ) {
+			$thankyou_page_enabled = true;
+		}
+
+		return is_order_received_page() && $thankyou_page_enabled;
 	}
 
 	/**
@@ -35,12 +52,7 @@ class ThankYou {
 	 * @return string Selected template path.
 	 */
 	public function override_thankyou_template( string $template ): string {
-		if ( ! is_order_received_page() ) {
-			return $template;
-		}
-
-		$settings = get_option( 'sscfw_settings', array() );
-		if ( is_array( $settings ) && isset( $settings['enabled'] ) && 'no' === $settings['enabled'] ) {
+		if ( ! $this->is_thankyou_page() ) {
 			return $template;
 		}
 
@@ -52,7 +64,7 @@ class ThankYou {
 		 * @param string $override_template The path to the override template.
 		 * @param string $template The original template path.
 		 */
-		$override_template = apply_filters( 'storestack_thankyou_override_template', SSCFW_PLUGIN_PATH . 'templates/checkout.php', $template );
+		$override_template = apply_filters( 'storestack_thankyou_override_template', SSCFW_PLUGIN_PATH . 'templates/main.php', $template );
 
 		return file_exists( $override_template ) ? $override_template : $template;
 	}
@@ -66,7 +78,7 @@ class ThankYou {
 	 * @return string Selected template path.
 	 */
 	public function override_thankyou_template_parts( string $template, string $template_name, string $template_path ): string {
-		if ( ! is_order_received_page() || 'woocommerce/' !== $template_path ) {
+		if ( ! $this->is_thankyou_page() || 'woocommerce/' !== $template_path ) {
 			return $template;
 		}
 
@@ -91,11 +103,36 @@ class ThankYou {
 		return file_exists( $override_template ) ? $override_template : $template;
 	}
 
-    /**
+	/**
+	 *
+	 * @param \WC_Order $order Order object.
+	 * @return string Formatted greeting.
+	 */
+	public static function main_greeting( \WC_Order $order ): string {
+		$settings = get_option( 'sscfw_settings', array() );
+
+		$greeting = ! empty( $settings['thankyou_title'] )
+			? (string) $settings['thankyou_title']
+			: __( 'Thank you, {billing_first_name}!', 'storestack-checkout-for-woocommerce' );
+
+		$placeholders = array(
+			'{billing_first_name}'  => $order->get_billing_first_name() ?? '',
+			'{billing_last_name}'   => $order->get_billing_last_name() ?? '',
+			'{billing_email}'       => $order->get_billing_email() ?? '',
+			'{shipping_first_name}' => $order->get_shipping_first_name() ?? '',
+			'{shipping_last_name}'  => $order->get_shipping_last_name() ?? '',
+		);
+
+		$parsed_greeting = str_replace( array_keys( $placeholders ), array_values( $placeholders ), $greeting );
+
+		return (string) $parsed_greeting;
+	}
+
+	/**
 	 * Enqueue assets and remove conflicting theme styles for the 'Thank You' page.
 	 */
 	public function thankyou_enqueue_scripts(): void {
-		if ( ! is_order_received_page() ) {
+		if ( ! $this->is_thankyou_page() ) {
 			return;
 		}
 

@@ -34,7 +34,7 @@ class Styles {
 	public function __construct() {
 		// Enqueue custom styles right after checkout styles are enqueued.
 		add_action( 'storestack_checkout_enqueue_scripts', array( $this, 'enqueue_custom_styles' ) );
-        add_action( 'storestack_thankyou_enqueue_scripts', array( $this, 'enqueue_custom_styles' ) );
+		add_action( 'storestack_thankyou_enqueue_scripts', array( $this, 'enqueue_custom_styles' ) );
 	}
 
 	/**
@@ -143,7 +143,7 @@ class Styles {
 		}
 
 		/* Primary action button (Place Order / Submit) */
-        .storestack-checkout-button-primary {
+		.storestack-checkout-button-primary {
 			background-color: var(--sscfw-primary-color);
 			color: var(--sscfw-primary-text-color);
 			border-radius: var(--sscfw-button-radius);

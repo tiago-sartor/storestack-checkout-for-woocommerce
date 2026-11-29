@@ -2,8 +2,6 @@
 /**
  * Checkout Payment Section
  *
- * This template can be overridden by copying it to yourtheme/woocommerce/checkout/payment.php.
- *
  * @see     https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
  * @version 9.8.0
@@ -17,7 +15,7 @@ if ( ! wp_doing_ajax() ) {
 }
 ?>
 
-<div id="payment" class="woocommerce-checkout-payment pt-2">
+<div id="payment" class="woocommerce-checkout-payment">
 	<?php if ( WC()->cart && WC()->cart->needs_payment() ) : ?>
 
 		<h2 class="text-lg mb-4 font-semibold tracking-tight">
@@ -64,19 +62,25 @@ if ( ! wp_doing_ajax() ) {
 				<svg class="size-4 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
 					<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
 				</svg>
-				<span><?php echo esc_html__( 'Return to cart', 'woocommerce' ); ?></span>
+				<span><?php esc_html_e( 'Return to cart', 'woocommerce' ); ?></span>
 			</a>
 
-			<button
-				class="storestack-checkout-button-primary flex w-full min-w-56 cursor-pointer items-center justify-center gap-2 px-8 py-4 text-base font-semibold shadow-sm transition-all sm:w-auto"
-				type="submit"
-				name="woocommerce_checkout_place_order"
-				id="place_order"
-				value="<?php echo esc_attr( $order_button_text ); ?>"
-				data-value="<?php echo esc_attr( $order_button_text ); ?>">
-				<span><?php echo esc_html( $order_button_text ); ?></span>
-			</button>
+			<?php ob_start(); ?>
+				<button
+					class="storestack-checkout-button-primary flex w-full min-w-56 cursor-pointer items-center justify-center gap-2 px-8 py-4 text-base font-semibold shadow-sm transition-all sm:w-auto"
+					type="submit"
+					name="woocommerce_checkout_place_order"
+					id="place_order"
+					value="<?php echo esc_attr( $order_button_text ); ?>"
+					data-value="<?php echo esc_attr( $order_button_text ); ?>">
+					<span><?php echo esc_html( $order_button_text ); ?></span>
+				</button>
+			<?php
+			$place_order_btn = ob_get_clean();
+            echo apply_filters( 'woocommerce_order_button_html', $place_order_btn ); // @codingStandardsIgnoreLine
+			?>
 		</div>
+		
 
 		<?php do_action( 'woocommerce_review_order_after_submit' ); ?>
 

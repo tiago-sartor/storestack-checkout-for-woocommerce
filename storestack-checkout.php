@@ -77,7 +77,7 @@ class Loader {
 
 		require_once $includes_dir . 'class-settings.php';
 		new Settings();
-        
+
 		require_once $includes_dir . 'class-checkout.php';
 		new Checkout();
 
@@ -108,21 +108,17 @@ class Loader {
 	 * @param string $hook The current admin page hook.
 	 */
 	public function enqueue_admin_scripts( string $hook = '' ): void {
-		if ( is_admin() && ! wp_doing_ajax() ) {
-			$style_deps  = array();
-			$script_deps = array( 'jquery' );
-
-			if ( 'woocommerce_page_storestack-checkout' === $hook ) {
-				wp_enqueue_media();
-				wp_enqueue_style( 'wp-color-picker' );
-				wp_enqueue_script( 'wp-color-picker' );
-				$style_deps[]  = 'wp-color-picker';
-				$script_deps[] = 'wp-color-picker';
-			}
-
-			wp_enqueue_style( 'storestack-checkout-for-woocommerce-admin', SSCFW_PLUGIN_URL . 'assets/css/admin.css', $style_deps, SSCFW_PLUGIN_VERSION );
-			wp_enqueue_script( 'storestack-checkout-for-woocommerce-admin', SSCFW_PLUGIN_URL . 'assets/js/admin.js', $script_deps, SSCFW_PLUGIN_VERSION, true );
+		if ( ! is_admin() || wp_doing_ajax() || 'woocommerce_page_storestack-checkout' !== $hook ) {
+			return;
 		}
+
+		$style_deps  = array( 'wp-color-picker' );
+		$script_deps = array( 'jquery', 'wp-color-picker' );
+
+		wp_enqueue_style( 'wp-color-picker' );
+		wp_enqueue_script( 'wp-color-picker' );
+		wp_enqueue_style( 'storestack-checkout-for-woocommerce-admin', SSCFW_PLUGIN_URL . 'assets/css/admin.css', $style_deps, SSCFW_PLUGIN_VERSION );
+		wp_enqueue_script( 'storestack-checkout-for-woocommerce-admin', SSCFW_PLUGIN_URL . 'assets/js/admin.js', $script_deps, SSCFW_PLUGIN_VERSION, true );
 	}
 
 	/**

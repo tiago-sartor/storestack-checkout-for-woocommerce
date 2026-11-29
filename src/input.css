@@ -80,8 +80,18 @@
     }
 
     /* Payment Method selected state */
-    .wc_payment_method:has(input[type="radio"]:checked) {
-        @apply border-neutral-900 bg-neutral-50;
+    .wc_payment_method:has(input[name="payment_method"]:checked) {
+        @apply border-2! border-neutral-800! bg-olive-50;
+
+        &:first-child {
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+        }
+
+        &:last-child {
+            border-bottom-right-radius: 12px;
+            border-bottom-left-radius: 12px;
+        }
     }
 
     /* Clean up default WooCommerce notice styles on checkout */
@@ -123,6 +133,14 @@
         .wcbcf-value-toggle-text {
             @apply text-xs! tracking-tight! text-neutral-500! font-medium! hover:text-neutral-800!;
         }
+    }
+
+    /*
+     * === Thank You Page ===
+     * Hide Brazilian customer data added by the Extra_Checkout_Fields_For_Brazil plugin.
+     */
+    .csbmw-order-customer-data {
+        @apply hidden!;
     }
 
 

@@ -7,9 +7,7 @@
  */
 
 declare(strict_types=1);
-
 defined( 'ABSPATH' ) || exit;
-
 
 do_action( 'woocommerce_before_order_notes', $checkout );
 ?>
@@ -24,20 +22,20 @@ do_action( 'woocommerce_before_order_notes', $checkout );
 				$placeholder = $field['placeholder'] ?? __( 'Notes about your order, e.g. special notes for delivery.', 'woocommerce' );
 				$input_value = $checkout->get_value( $key ) ?? '';
 				?>
-				<label for="order-notes" class="peer inline-flex cursor-pointer my-4 items-center gap-3 text-sm transition-colors select-none hover:underline">
+				<label for="order-notes" class="peer inline-flex cursor-pointer items-center gap-3 text-sm transition-colors select-none hover:underline">
 					<input
 						id="order-notes"
 						name="order-notes"
 						class="size-4.5 cursor-pointer rounded-md border-neutral-300 accent-neutral-900"
 						type="checkbox"
 						value="" />
-					<span class="font-medium"><?php echo esc_html__( 'Add order notes or instructions', 'woocommerce' ); ?></span>
+					<span class="font-medium"><?php esc_html_e( 'Add order notes or instructions', 'woocommerce' ); ?></span>
 				</label>
 
 				<!-- Hidden by default; revealed when the checkbox above is checked via CSS peer pattern -->
 				<div
 					id="<?php echo esc_attr( $key ) . '_field'; ?>"
-					class="mb-8 hidden h-0 overflow-hidden transition-all transition-discrete duration-300 ease-in-out [interpolate-size:allow-keywords] peer-has-[input:checked]:block! peer-has-[input:checked]:h-auto! peer-has-[input:checked]:starting:h-0!">
+					class="my-4 hidden h-0 overflow-hidden transition-all transition-discrete duration-300 ease-in-out [interpolate-size:allow-keywords] peer-has-[input:checked]:block! peer-has-[input:checked]:h-auto! peer-has-[input:checked]:starting:h-0!">
 					<label class="sr-only" for="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label>
 					<textarea
 						class="w-full p-3.5 text-sm bg-white border border-neutral-300 rounded-lg placeholder-neutral-400 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 transition-all shadow-2xs resize-y"

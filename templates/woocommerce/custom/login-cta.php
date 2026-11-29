@@ -1,16 +1,12 @@
 <?php
 /**
- * Checkout login form
+ * Login form call-to-action
  *
- * This template can be overridden by copying it to yourtheme/woocommerce/checkout/form-login.php.
- *
- * @see https://woocommerce.com/document/template-structure/
- * @package WooCommerce\Templates
- * @version 10.0.0
+ * @package StoreStackCheckoutForWooCommerce
+ * @version 1.0.0
  */
 
 declare(strict_types=1);
-
 defined( 'ABSPATH' ) || exit;
 
 

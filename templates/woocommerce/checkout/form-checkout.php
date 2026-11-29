@@ -2,8 +2,6 @@
 /**
  * Checkout Form
  *
- * This template can be overridden by copying it to yourtheme/woocommerce/checkout/form-checkout.php.
- *
  * @see https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
  * @version 9.4.0
@@ -29,13 +27,13 @@ $default_footer_template = SSCFW_PLUGIN_PATH . 'templates/footer.php';
  *
  * @param string $template_path Path to the template file.
  */
-$filtered_footer_template = apply_filters('storestack_checkout_footer_template', $default_footer_template);
+$filtered_footer_template = apply_filters( 'storestack_checkout_footer_template', $default_footer_template );
 
-$sscfw_settings = get_option('sscfw_settings', array());
-$order_notes_enabled = (is_array($sscfw_settings) && ! empty($sscfw_settings['enable_order_notes'])) ? (string) $sscfw_settings['enable_order_notes'] : 'yes';
+$sscfw_settings      = get_option( 'sscfw_settings', array() );
+$order_notes_enabled = ! empty( $sscfw_settings['enable_order_notes'] ) ? (string) $sscfw_settings['enable_order_notes'] : 'yes';
 ?>
 
-<form class="checkout woocommerce-checkout" name="checkout" action="<?php echo esc_url( wc_get_checkout_url() ); ?>" method="post" enctype="multipart/form-data" aria-label="<?php echo esc_attr__( 'Checkout', 'woocommerce' ); ?>">
+<form class="checkout woocommerce-checkout" name="checkout" action="<?php echo esc_url( wc_get_checkout_url() ); ?>" method="post" enctype="multipart/form-data" aria-label="<?php esc_attr_e( 'Checkout', 'woocommerce' ); ?>">
 
 	<div class="relative grid grid-cols-1 lg:grid-cols-2 lg:items-start">
 
@@ -77,7 +75,7 @@ $order_notes_enabled = (is_array($sscfw_settings) && ! empty($sscfw_settings['en
 
 		<!-- Customer Details & Payment (Left Column) -->
 		<div class="bg-neutral-50 lg:flex lg:justify-end">
-			<div class="max-w-xl p-4 lg:p-10">
+			<div class="max-w-xl space-y-4 p-4 lg:p-10">
 
 				<?php woocommerce_output_all_notices(); ?>
 
@@ -87,7 +85,7 @@ $order_notes_enabled = (is_array($sscfw_settings) && ! empty($sscfw_settings['en
 					do_action( 'woocommerce_checkout_before_customer_details' );
 					?>
 
-					<div id="customer_details">
+					<div id="customer_details" class="space-y-4">
 						<div id="billing_details">
 							<?php do_action( 'woocommerce_checkout_billing' ); ?>
 						</div>
@@ -101,17 +99,15 @@ $order_notes_enabled = (is_array($sscfw_settings) && ! empty($sscfw_settings['en
 
 				<?php endif; ?>
 
-                <?php if ( 'yes' === $order_notes_enabled ) : ?>
+				<?php if ( 'yes' === $order_notes_enabled ) : ?>
 					<div class="woocommerce-additional-fields">
-						<?php wc_get_template( 'checkout/additional-fields.php', array( 'checkout' => WC()->checkout() ) ); ?>
+						<?php wc_get_template( 'custom/additional-fields.php', array( 'checkout' => WC()->checkout() ) ); ?>
 					</div>
 				<?php endif; ?>
 
-				<div>
-					<?php woocommerce_checkout_payment(); ?>
-				</div>
+				<?php woocommerce_checkout_payment(); ?>
 
-                <?php require_once file_exists($filtered_footer_template) ? $filtered_footer_template : $default_footer_template; ?>
+				<?php require_once file_exists( $filtered_footer_template ) ? $filtered_footer_template : $default_footer_template; ?>
 			</div>
 		</div>
 

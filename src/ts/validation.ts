@@ -215,8 +215,11 @@ interface BrazilianFieldConfig {
     validate?: (value: string) => boolean;
 }
 
-const REQUIRED_FIELD_SELECTOR =
-    'input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"]), select, textarea';
+const REQUIRED_FIELD_SELECTOR = [
+    '.checkout-form-field input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"])',
+    '.checkout-form-field select',
+    '.checkout-form-field textarea',
+].join(', ');
 
 const brazilianConfigFields: BrazilianFieldConfig[] = [
     {
@@ -261,20 +264,8 @@ function isEligibleField(element: Element | null): element is CheckoutField {
         return false;
     }
 
-    // Check if the field wrapper is hidden via display: 'none'.
-    const formRow = element.closest('p.form-row') ?? element;
-    let ancestor: Element | null = element;
-    while (ancestor) {
-        if (getComputedStyle(ancestor).display === 'none') {
-            return false;
-        }
-        if (ancestor === formRow) {
-            break;
-        }
-        ancestor = ancestor.parentElement;
-    }
-
-    return true;
+    // Check if the field or its parent is hidden via display: 'none'.
+    return element.checkVisibility();
 }
 
 /**
@@ -398,12 +389,18 @@ function validateField(field: CheckoutField, form: HTMLFormElement, required: bo
 
     const brazilianFieldConfig = brazilianConfigFields.find((config) => config.id === fieldId);
     if (brazilianFieldConfig) {
-        const personType = document.getElementById('billing_persontype');
-        const personTypeValue = isEligibleField(personType) ? personType.value : '';
-        if (personTypeValue && !validateBrazilianField(field, brazilianFieldConfig, personTypeValue)) {
-            showError('invalid', fieldId, fieldLabel(field));
-            return false;
+        const countryFieldId = fieldId.startsWith('billing_') ? 'billing_country' : 'shipping_country';
+        const countryField = document.getElementById(countryFieldId) as HTMLSelectElement | null;
+        const isBrazil = (countryField && countryField.value) ? countryField.value === 'BR' : true;
+        if (isBrazil) {
+            const personType = document.getElementById('billing_persontype');
+            const personTypeValue = isEligibleField(personType) ? personType.value : '';
+            if (personTypeValue && !validateBrazilianField(field, brazilianFieldConfig, personTypeValue)) {
+                showError('invalid', fieldId, fieldLabel(field));
+                return false;
+            }
         }
+        
     }
 
     clearError(fieldId);

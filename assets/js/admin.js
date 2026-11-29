@@ -185,26 +185,22 @@
         });
 
         // ---------------------------------------------------------------------
-        // Conditional Row Visibility Toggle
+        // Conditional Row & Field Toggle
         // ---------------------------------------------------------------------
-        $('#sscfw_enable_terms_conditions').on('change', function () {
-            toggleRow($(this), '#sscfw_terms_conditions_checked_default');
-        });
-
-        $('#sscfw_enable_footer_text').on('change', function () {
-            toggleRow($(this), '#sscfw_footer_text');
-        });
-
-        function toggleRow(checkbox, target) {
-            const isEnabled = checkbox.is(':checked');
-            const targetRow = $(target).closest('.sscfw-field-row');
-
-            if (isEnabled) {
-                targetRow.slideDown(150);
-            } else {
-                targetRow.slideUp(150);
+        $(document).on('change', '.sscfw-toggle-switch', function () {
+            const $checkbox = $(this);
+            const targetSelector = $checkbox.data('target');
+            if (!targetSelector) {
+                return;
             }
-        }
+
+            const $target = $(targetSelector).closest('.sscfw-toggleable-field');
+            if ($checkbox.is(':checked')) {
+                $target.stop(true, true).slideDown(150);
+            } else {
+                $target.stop(true, true).slideUp(150);
+            }
+        });
 
         // ---------------------------------------------------------------------
         // Notice Dismissal

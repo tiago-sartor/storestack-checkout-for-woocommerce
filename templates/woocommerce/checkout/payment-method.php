@@ -2,8 +2,6 @@
 /**
  * Output a single payment method
  *
- * This template can be overridden by copying it to yourtheme/woocommerce/checkout/payment-method.php.
- *
  * @see         https://woocommerce.com/document/template-structure/
  * @package     WooCommerce\Templates
  * @version     3.5.0
@@ -13,7 +11,7 @@ declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
 ?>
 
-<li class="wc_payment_method payment_method_<?php echo esc_attr( $gateway->id ); ?> transition-colors has-[:checked]:border-2 has-[:checked]:border-neutral-800 has-[:checked]:bg-olive-100 has-[:checked]:first:rounded-t-xl has-[:checked]:last:rounded-b-xl">
+<li class="wc_payment_method payment_method_<?php echo esc_attr( $gateway->id ); ?> transition-colors">
 
 	<label class="flex items-center justify-between p-4 sm:px-5 cursor-pointer select-none" for="payment_method_<?php echo esc_attr( $gateway->id ); ?>">
 		<div class="flex items-center gap-3.5 min-w-0">

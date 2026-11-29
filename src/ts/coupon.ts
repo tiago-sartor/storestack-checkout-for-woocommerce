@@ -73,8 +73,8 @@ export function initCoupon(): void {
 
             if (html) {
                 form.insertAdjacentHTML('afterbegin', html);
-                document.body.dispatchEvent(new CustomEvent('applied_coupon_in_checkout', { detail: code }));
-                document.body.dispatchEvent(new CustomEvent('update_checkout', { detail: { update_shipping_method: false } }));
+                (jQuery as any)(document.body).trigger('applied_coupon_in_checkout', [code]);
+                (jQuery as any)(document.body).trigger('update_checkout', [{ update_shipping_method: false }]);
 
                 // Clear the input on success (usually success is a .woocommerce-message)
                 if (html.includes('woocommerce-message')) {

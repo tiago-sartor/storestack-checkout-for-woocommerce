@@ -4,3 +4,7 @@ node_modules/
 # Composer
 vendor/
 composer.phar
+
+# Agents
+.agents/
+skills-lock.json
