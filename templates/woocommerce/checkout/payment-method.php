@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
 	<label class="flex items-center justify-between p-4 sm:px-5 cursor-pointer select-none" for="payment_method_<?php echo esc_attr( $gateway->id ); ?>">
 		<div class="flex items-center gap-3.5 min-w-0">
 			<input
-				class="input-radio size-4.5 cursor-pointer accent-neutral-900 shrink-0"
+				class="input-radio size-4.5 cursor-pointer accent-(--sscfw-accent-color) shrink-0"
 				id="payment_method_<?php echo esc_attr( $gateway->id ); ?>"
 				type="radio"
 				name="payment_method"
@@ -26,7 +26,7 @@ defined( 'ABSPATH' ) || exit;
 			<span class="text-sm font-medium truncate"><?php echo wp_kses_post( $gateway->get_title() ); ?></span>
 		</div>
 		<div class="payment-method-icon shrink-0 flex items-center gap-2 [&_img]:h-6 [&_img]:w-auto [&_img]:object-contain">
-			<?php echo wp_kses_post( $gateway->get_icon() ); ?>
+			<?php echo $gateway->get_icon(); /* phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The base icon attributes are escaped; the public filter intentionally allows HTML. */ ?>
 		</div>
 	</label>
 

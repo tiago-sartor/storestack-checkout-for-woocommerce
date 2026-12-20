@@ -4,7 +4,7 @@
  *
  * @see     https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
- * @version 9.8.0
+ * @version 10.9.0
  */
 
 declare(strict_types=1);
@@ -19,11 +19,11 @@ if ( ! wp_doing_ajax() ) {
 	<?php if ( WC()->cart && WC()->cart->needs_payment() ) : ?>
 
 		<h2 class="text-lg mb-4 font-semibold tracking-tight">
-			<?php esc_html_e( 'Payment', 'woocommerce' ); ?>
+			<?php esc_html_e( 'Payment', 'storestack-checkout-for-woocommerce' ); ?>
 		</h2>
 
 		<!-- Unified Payment Methods Container -->
-		<ul class="wc_payment_methods payment_methods methods rounded-xl border border-neutral-300 divide-y divide-neutral-200 overflow-hidden bg-white shadow-2xs">
+		<ul class="wc_payment_methods payment_methods methods rounded-xl border border-neutral-300 divide-y divide-neutral-200 bg-white shadow-2xs" aria-label="<?php esc_attr_e( 'Payment methods', 'storestack-checkout-for-woocommerce' ); ?>">
 			<?php
 			if ( ! empty( $available_gateways ) ) {
 				foreach ( $available_gateways as $gateway ) {
@@ -31,7 +31,7 @@ if ( ! wp_doing_ajax() ) {
 				}
 			} else {
 				echo '<li class="flex items-center justify-center p-6 text-sm text-neutral-500 bg-neutral-50">';
-				wc_print_notice( apply_filters( 'woocommerce_no_available_payment_methods_message', WC()->customer->get_billing_country() ? esc_html__( 'Sorry, it seems that there are no available payment methods. Please contact us if you require assistance or wish to make alternate arrangements.', 'woocommerce' ) : esc_html__( 'Please fill in your details above to see available payment methods.', 'woocommerce' ) ), 'notice' );
+				wc_print_notice( apply_filters( 'woocommerce_no_available_payment_methods_message', WC()->customer->get_billing_country() ? esc_html__( 'Sorry, it seems that there are no available payment methods. Please contact us if you require assistance or wish to make alternate arrangements.', 'storestack-checkout-for-woocommerce' ) : esc_html__( 'Please fill in your details above to see available payment methods.', 'storestack-checkout-for-woocommerce' ) ), 'notice' );
 				echo '</li>';
 			}
 			?>
@@ -43,10 +43,10 @@ if ( ! wp_doing_ajax() ) {
 			<p>
 				<?php
 				/* translators: 1: opening emphasis tag, 2: closing emphasis tag. */
-				printf( esc_html__( 'Since your browser does not support JavaScript, or it is disabled, please ensure you click the %1$sUpdate Totals%2$s button before placing your order. You may be charged more than the amount stated above if you fail to do so.', 'woocommerce' ), '<em>', '</em>' );
+				printf( esc_html__( 'Since your browser does not support JavaScript, or it is disabled, please ensure you click the %1$sUpdate Totals%2$s button before placing your order. You may be charged more than the amount stated above if you fail to do so.', 'storestack-checkout-for-woocommerce' ), '<em>', '</em>' );
 				?>
 			</p>
-			<button type="submit" class="storestack-checkout-button-primary button alt" name="woocommerce_checkout_update_totals" value="<?php esc_attr_e( 'Update totals', 'woocommerce' ); ?>"><?php esc_html_e( 'Update totals', 'woocommerce' ); ?></button>
+			<button type="submit" class="storestack-checkout-button-primary button alt rounded-(--sscfw-button-radius) bg-(--sscfw-primary-color) text-(--sscfw-primary-text-color) hover:bg-(--sscfw-primary-hover-color)" name="woocommerce_checkout_update_totals" value="<?php esc_attr_e( 'Update totals', 'storestack-checkout-for-woocommerce' ); ?>"><?php esc_html_e( 'Update totals', 'storestack-checkout-for-woocommerce' ); ?></button>
 		</noscript>
 
 		<?php wc_get_template( 'checkout/terms.php' ); ?>
@@ -56,18 +56,18 @@ if ( ! wp_doing_ajax() ) {
 		<!-- Action Row (Return to Cart & Pay Now) -->
 		<div class="mt-8 flex flex-col-reverse items-center justify-between gap-4 sm:flex-row">
 			<a
-				class="mr-1.5 flex w-full items-center justify-center gap-1.5 py-2.5 text-center text-[13px] font-medium text-neutral-600 transition-colors hover:text-neutral-900 sm:w-auto sm:justify-start sm:text-left"
+				class="storestack-checkout-return-to-cart mr-1.5 flex w-full items-center justify-center gap-1.5 py-2.5 text-center text-[13px] font-medium transition-colors sm:w-auto sm:justify-start sm:text-left"
 				href="<?php echo esc_url( wc_get_cart_url() ); ?>"
 				role="button">
-				<svg class="size-4 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+				<svg class="size-4 text-neutral-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
 					<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
 				</svg>
-				<span><?php esc_html_e( 'Return to cart', 'woocommerce' ); ?></span>
+				<span><?php esc_html_e( 'Return to cart', 'storestack-checkout-for-woocommerce' ); ?></span>
 			</a>
 
 			<?php ob_start(); ?>
 				<button
-					class="storestack-checkout-button-primary flex w-full min-w-56 cursor-pointer items-center justify-center gap-2 px-8 py-4 text-base font-semibold shadow-sm transition-all sm:w-auto"
+					class="storestack-checkout-button-primary flex w-full min-w-56 cursor-pointer items-center justify-center gap-2 rounded-(--sscfw-button-radius) bg-(--sscfw-primary-color) px-8 py-4 text-base font-semibold text-(--sscfw-primary-text-color) shadow-sm transition-all hover:bg-(--sscfw-primary-hover-color) sm:w-auto"
 					type="submit"
 					name="woocommerce_checkout_place_order"
 					id="place_order"

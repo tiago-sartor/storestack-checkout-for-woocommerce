@@ -19,15 +19,11 @@ uasort(
 		return ( $a['priority'] ?? 999 ) <=> ( $b['priority'] ?? 999 );
 	}
 );
+
+$login_reminder_at_checkout = 'yes' === get_option( 'woocommerce_enable_checkout_login_reminder' );
 ?>
 
 <div class="woocommerce-billing-fields relative space-y-6">
-
-	<?php
-	if ( file_exists( SSCFW_PLUGIN_PATH . 'templates/woocommerce/custom/loading-spinner.php' ) ) {
-		wc_get_template( 'custom/loading-spinner.php' );
-	}
-	?>
 
 	<?php do_action( 'woocommerce_before_checkout_billing_form', $checkout ); ?>
 
@@ -38,7 +34,9 @@ uasort(
 				<?php esc_html_e( 'Contact information', 'storestack-checkout-for-woocommerce' ); ?>
 			</h2>
 
-			<?php wc_get_template( 'custom/login-cta.php' ); ?>
+			<?php if ( ! is_user_logged_in() && $login_reminder_at_checkout ) : ?>
+				<?php wc_get_template( 'custom/login-cta.php' ); ?>
+			<?php endif; ?>
 		</div>
 
 		<div class="checkout-fields-flow flex flex-wrap gap-3">
@@ -67,11 +65,17 @@ uasort(
 	<!-- Billing / Address Information -->
 	<div class="woocommerce-billing-fields__field-wrapper">
 
-		<h2 class="text-lg font-semibold tracking-tight mb-4">
-			<?php esc_html_e( 'Billing address', 'woocommerce' ); ?>
-		</h2>
+		<?php if ( wc_ship_to_billing_address_only() && WC()->cart->needs_shipping() ) : ?>
+			<h2 class="text-lg font-semibold tracking-tight mb-4">
+				<?php esc_html_e( 'Billing &amp; Shipping', 'storestack-checkout-for-woocommerce' ); ?>
+			</h2>
+		<?php else : ?>
+			<h2 class="text-lg font-semibold tracking-tight mb-4">
+				<?php esc_html_e( 'Billing address', 'storestack-checkout-for-woocommerce' ); ?>
+			</h2>
+		<?php endif; ?>            
 
-		<?php $layout_class = class_exists( 'Extra_Checkout_Fields_For_Brazil' ) ? 'layout-brazilian' : 'layout-international'; ?>
+		<?php $layout_class = class_exists( 'Extra_Checkout_Fields_For_Brazil' ) ? 'layout-brazil' : 'layout-international'; ?>
 		<div class="checkout-fields-flow flex flex-wrap gap-3 <?php echo esc_attr( $layout_class ); ?>">
 			<?php
 			foreach ( $fields as $key => $field ) {
@@ -93,12 +97,12 @@ uasort(
 					<label class="inline-flex items-center gap-3 cursor-pointer select-none text-sm hover:underline transition-colors">
 						<input
 							id="createaccount"
-							class="size-4.5 rounded-md border-neutral-300 focus:ring-neutral-900 cursor-pointer accent-neutral-900"
+							class="size-4.5 rounded-md border-neutral-300 focus:ring-(--sscfw-accent-color) cursor-pointer accent-(--sscfw-accent-color)"
 							<?php checked( ( true === $checkout->get_value( 'createaccount' ) || ( true === apply_filters( 'woocommerce_create_account_default_checked', false ) ) ), true ); ?>
 							type="checkbox"
 							name="createaccount"
 							value="1" />
-						<span class="font-medium"><?php esc_html_e( 'Create an account?', 'woocommerce' ); ?></span>
+						<span class="font-medium"><?php esc_html_e( 'Create an account?', 'storestack-checkout-for-woocommerce' ); ?></span>
 					</label>
 				</p>
 			<?php endif; ?>
@@ -108,7 +112,7 @@ uasort(
 			<?php if ( $checkout->get_checkout_fields( 'account' ) ) : ?>
 				<div class="create-account">
 					<h2 class="text-lg font-semibold tracking-tight my-4">
-						<?php esc_html_e( 'Create an account', 'woocommerce' ); ?>
+						<?php esc_html_e( 'Create an account', 'storestack-checkout-for-woocommerce' ); ?>
 					</h2>
 
 					<div class="checkout-fields-flow flex flex-wrap gap-3 mb-6">

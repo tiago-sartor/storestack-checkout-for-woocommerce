@@ -1,10 +1,25 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 @import "tailwindcss";
+
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/InterVariable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: Inter;
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/InterVariable-Italic.woff2") format("woff2");
+}
 
 @import "./integration-stone.css";
 
 @theme {
-    --font-sans: "Inter", sans-serif;
+    --font-sans: Inter, sans-serif;
 
     /* Animations */
     --animate-fade-in: fade-in 500ms ease-in-out;
@@ -76,12 +91,12 @@
     }
 
     .woocommerce-terms-and-conditions-wrapper a {
-        @apply underline;
+        @apply underline transition-colors;
     }
 
     /* Payment Method selected state */
     .wc_payment_method:has(input[name="payment_method"]:checked) {
-        @apply border-2! border-neutral-800! bg-olive-50;
+        @apply border-2! border-(--sscfw-accent-color)! bg-olive-50;
 
         &:first-child {
             border-top-left-radius: 12px;
@@ -95,25 +110,61 @@
     }
 
     /* Clean up default WooCommerce notice styles on checkout */
-    /*
     .woocommerce-error,
     .woocommerce-info,
-    .woocommerce-message {
-        @apply my-4 flex list-none items-start gap-3 rounded-lg border p-4 text-sm;
-    }
+    .woocommerce-message,
+    .woocommerce-notice {
+        @apply flex list-none items-start gap-3 rounded-lg border p-4 text-sm;
 
-    .woocommerce-error {
-        @apply bg-red-50 text-red-800 border-red-200;
+        &::before {
+            @apply -m-px size-5.5 shrink-0 bg-current mask-contain mask-center mask-no-repeat content-[""];
+        }
+
+        &:is(ul) {
+            @apply grid grid-cols-[1.25rem_1fr] items-start gap-x-3 gap-y-1.5;
+
+            &::before {
+                @apply col-start-1 row-start-1;
+            }
+
+            & li {
+                @apply col-start-2;
+            }
+        }
+
+        & a {
+            @apply underline;
+        }
     }
 
     .woocommerce-info {
         @apply bg-blue-50 text-blue-800 border-blue-200;
+
+        &::before {
+            @apply bg-blue-700;
+            mask-image: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGZpbGw9Im5vbmUiIHZpZXdCb3g9IjAgMCAyNCAyNCIgc3Ryb2tlLXdpZHRoPSIxLjc1IiBzdHJva2U9ImN1cnJlbnRDb2xvciI+PHBhdGggc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkPSJtMTEuMjUgMTEuMjUuMDQxLS4wMmEuNzUuNzUgMCAwIDEgMS4wNjMuODUybC0uNzA4IDIuODM2YS43NS43NSAwIDAgMCAxLjA2My44NTNsLjA0MS0uMDIxTTIxIDEyYTkgOSAwIDEgMS0xOCAwIDkgOSAwIDAgMSAxOCAwWm0tOS0zLjc1aC4wMDh2LjAwOEgxMlY4LjI1WiIgLz48L3N2Zz4=);
+        }
     }
 
-    .woocommerce-message {
-        @apply bg-emerald-50 text-emerald-800 border-emerald-200;
+    .woocommerce-error,
+    .woocommerce-notice--error {
+        @apply bg-red-50 text-red-800 border-red-200;
+
+        &::before {
+            @apply bg-red-700;
+            mask-image: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGZpbGw9Im5vbmUiIHZpZXdCb3g9IjAgMCAyNCAyNCIgc3Ryb2tlLXdpZHRoPSIxLjc1IiBzdHJva2U9ImN1cnJlbnRDb2xvciI+PHBhdGggc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkPSJNMTIgOXYzLjc1bTktLjc1YTkgOSAwIDEgMS0xOCAwIDkgOSAwIDAgMSAxOCAwWm0tOSAzLjc1aC4wMDh2LjAwOEgxMnYtLjAwOFoiIC8+PC9zdmc+);
+        }
     }
-    */
+
+    .woocommerce-message,
+    .woocommerce-notice--success {
+        @apply bg-emerald-50 text-emerald-800 border-emerald-200;
+
+        &::before {
+            @apply bg-emerald-700;
+            mask-image: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGZpbGw9Im5vbmUiIHZpZXdCb3g9IjAgMCAyNCAyNCIgc3Ryb2tlLXdpZHRoPSIxLjc1IiBzdHJva2U9ImN1cnJlbnRDb2xvciI+PHBhdGggc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkPSJNOSAxMi43NSAxMS4yNSAxNSAxNSA5Ljc1TTIxIDEyYTkgOSAwIDEgMS0xOCAwIDkgOSAwIDAgMSAxOCAwWiIgLz48L3N2Zz4=);
+        }
+    }
 
 
     /* ── Brazilian Fields Optimizations ──────────────────────────────────────────
@@ -144,52 +195,122 @@
     }
 
 
-    /* ── Floating Label Field ───────────────────────────────────────────────────
-     * Applied to the outer wrapper div of every text/select input.
-     * No JavaScript needed — uses :focus-within, :has(), and placeholder=" ".
+    /* ── Checkout Form Field ────────────────────────────────────────────────────
+     * Applied to billing, shipping, account, and login field wrappers.
+     * Floating labels for text/select/textarea; cohesive inline styles for checkboxes & radios.
      * ────────────────────────────────────────────────────────────────────────── */
     .checkout-form-field {
         @apply relative;
 
-        /* The <label> floats to the top when the field is active */
-        & label {
-            @apply pointer-events-none absolute top-3.5 left-3.5 z-10 text-sm text-neutral-500
-                transition-all duration-200 ease-in-out select-none;
+        /* 1. Text-like, select, date, and textarea fields (floating label) */
+        &:not(:has(input[type="checkbox"], input[type="radio"])) {
+            & > label {
+                @apply pointer-events-none absolute top-3.5 left-3.5 z-10 text-sm text-neutral-500
+                    transition-all duration-200 ease-in-out select-none;
+            }
+
+            & .woocommerce-input-wrapper {
+                @apply block min-h-12 w-full rounded-(--sscfw-input-radius) border border-neutral-300 bg-white;
+            }
+
+            &:not(:has(textarea, .description)) .woocommerce-input-wrapper {
+                @apply h-12;
+            }
+
+            &:focus-within .woocommerce-input-wrapper {
+                @apply border-(--sscfw-accent-color) ring-1 ring-(--sscfw-accent-color);
+            }
+
+            & input:not([type="hidden"]),
+            & textarea {
+                @apply w-full bg-transparent px-3.5 text-base sm:text-sm text-neutral-900 transition-all duration-200 ease-in-out focus:outline-none;
+            }
+
+            & input:not([type="hidden"]) {
+                @apply h-12;
+            }
+
+            & textarea {
+                @apply block min-h-24 resize-y py-3;
+            }
+
+            & select {
+                @apply h-12 w-full cursor-pointer appearance-none bg-transparent px-3.5 pt-4 text-base sm:text-sm text-neutral-900 focus:outline-none;
+            }
+
+            & .description {
+                @apply block border-t border-neutral-200 px-3.5 py-2 text-xs text-neutral-500;
+            }
+
+            /*
+             * Float the label while the field is active or populated.
+             * Includes focus, non-empty placeholders/values, autofill, date/time pickers, and selects.
+             */
+            &:focus-within,
+            &:has(input:not([type="hidden"])[placeholder]:not([placeholder=""])),
+            &:has(input:not([type="hidden"]):not(:placeholder-shown)),
+            &:has(input:not([type="hidden"]):-webkit-autofill),
+            &:has(input[type="date"]),
+            &:has(input[type="time"]),
+            &:has(input[type="month"]),
+            &:has(input[type="week"]),
+            &:has(textarea[placeholder]:not([placeholder=""])),
+            &:has(textarea:not(:placeholder-shown)),
+            &:has(select) {
+                & > label {
+                    @apply top-1.5 text-[11px] font-medium;
+                }
+
+                & input:not([type="hidden"]) {
+                    @apply pt-4;
+                }
+
+                & textarea {
+                    @apply pt-5 pb-2;
+                }
+            }
         }
 
-        /* Float label up when input is focused */
-        &:focus-within label {
-            @apply top-1.5 text-[11px] font-medium;
+        /* 2. Checkbox fields (matches #createaccount / #ship-to-different-address) */
+        &:has(input[type="checkbox"]) {
+            & .woocommerce-input-wrapper {
+                @apply block;
+            }
+
+            & label.checkbox {
+                @apply inline-flex cursor-pointer items-center gap-3 text-sm font-medium text-neutral-900 transition-colors select-none hover:underline;
+            }
+
+            & input[type="checkbox"] {
+                @apply size-4.5 shrink-0 cursor-pointer rounded-md border-neutral-300 accent-(--sscfw-accent-color);
+            }
+
+            & .description {
+                @apply mt-1 block text-xs text-neutral-500;
+            }
         }
 
-        /* Float label up when input has a value (placeholder=" " trick) */
-        &:has(input:not(:placeholder-shown)) label,
-        &:has(select) label,
-        &:has(input:-webkit-autofill) label {
-            @apply top-1.5 text-[11px] font-medium;
-        }
+        /* 3. Radio group fields */
+        &:has(input[type="radio"]) {
+            & > label {
+                @apply mb-2 block text-sm font-medium text-neutral-900;
+            }
 
-        & .woocommerce-input-wrapper {
-            @apply block h-12 w-full rounded-lg border border-neutral-300 bg-white;
-        }
+            & .woocommerce-input-wrapper {
+                @apply flex flex-wrap items-center gap-x-4 gap-y-2;
+            }
 
-        /* Apply focus styles to the input wrapper when the field is focused */
-        &:focus-within .woocommerce-input-wrapper {
-            @apply border-neutral-900 ring-1 ring-neutral-900;
-        }
+            & input[type="radio"] {
+                @apply size-4.5 shrink-0 cursor-pointer accent-(--sscfw-accent-color);
+            }
 
-        & input {
-            @apply size-full bg-transparent px-3.5 text-sm text-neutral-900 transition-all duration-200 ease-in-out focus:outline-none;
-        }
+            & label.radio {
+                @apply -ml-2 mr-2 cursor-pointer text-sm text-neutral-700 select-none;
+            }
 
-        &:focus-within input,
-        &:has(input:not(:placeholder-shown)) input,
-        &:has(input:-webkit-autofill) input {
-            @apply pt-4;
-        }
-
-        & select {
-            @apply size-full cursor-pointer appearance-none bg-transparent px-3.5 pt-4 text-sm text-neutral-900 focus:outline-none;
+            & .description {
+                @apply mt-1 w-full text-xs text-neutral-500;
+            }
         }
     }
 
@@ -201,7 +322,7 @@
         
         & .checkout-form-field,
         & .form-row {
-            @apply w-full mb-0;
+            @apply mb-0 w-full;
         }
 
         @variant sm {
@@ -232,6 +353,45 @@
                 & #shipping_postcode_field {
                     width: calc(30% - 0.5rem);
                 }
+
+                /* State hidden -> City 60% / Postcode 40% */
+                &:has(#billing_state_field[style*="display: none"]),
+                &:has(#billing_state_field input[type="hidden"]) {
+                    & #billing_city_field { width: calc(60% - 0.375rem); }
+                    & #billing_postcode_field { width: calc(40% - 0.375rem); }
+                }
+
+                &:has(#shipping_state_field[style*="display: none"]),
+                &:has(#shipping_state_field input[type="hidden"]) {
+                    & #shipping_city_field { width: calc(60% - 0.375rem); }
+                    & #shipping_postcode_field { width: calc(40% - 0.375rem); }
+                }
+
+                /* Postcode hidden -> City 60% / State 40% */
+                &:has(#billing_postcode_field[style*="display: none"]) {
+                    & #billing_city_field { width: calc(60% - 0.375rem); }
+                    & #billing_state_field { width: calc(40% - 0.375rem); }
+                }
+
+                &:has(#shipping_postcode_field[style*="display: none"]) {
+                    & #shipping_city_field { width: calc(60% - 0.375rem); }
+                    & #shipping_state_field { width: calc(40% - 0.375rem); }
+                }
+
+                /* Both hidden -> City 100% */
+                &:is(
+                    :has(#billing_state_field[style*="display: none"]),
+                    :has(#billing_state_field input[type="hidden"])
+                ):has(#billing_postcode_field[style*="display: none"]) {
+                    & #billing_city_field { width: 100%; }
+                }
+
+                &:is(
+                    :has(#shipping_state_field[style*="display: none"]),
+                    :has(#shipping_state_field input[type="hidden"])
+                ):has(#shipping_postcode_field[style*="display: none"]) {
+                    & #shipping_city_field { width: 100%; }
+                }
             }
         }
     }
@@ -239,6 +399,7 @@
     /*
      * Inline error message for invalid checkout fields.
      */
+    .field-error,
     .checkout-inline-error-message {
         @apply mt-1.5 ml-0.5 block text-xs font-medium text-red-600;
     }
@@ -258,18 +419,18 @@
     }
 
     .woocommerce-checkout .select2-search--dropdown .select2-search__field {
-        @apply rounded-md! border! border-neutral-300! px-3.5! py-2! text-sm!;
+        @apply rounded-(--sscfw-input-radius)! border! border-neutral-300! px-3.5! py-2! text-base! sm:text-sm!;
     }
 
     .woocommerce-checkout .select2-container--default .select2-search--dropdown .select2-search__field:focus,
     .woocommerce-checkout .select2-container--default .select2-search--dropdown .select2-search__field:hover {
-        @apply border-neutral-900! ring-1! ring-neutral-900! outline-none!;
+        @apply border-(--sscfw-accent-color)! ring-1! ring-(--sscfw-accent-color)! outline-none!;
     }
     
     .woocommerce-checkout .select2-selection--single .select2-selection__rendered,
     .woocommerce-checkout .select2-selection__rendered,
     .woocommerce-checkout .select2-selection__rendered .select2-selection__placeholder {
-        @apply flex! h-full! items-center! p-0! text-sm! text-neutral-900!;
+        @apply flex! h-full! items-center! p-0! text-base! text-neutral-900! sm:text-sm!;
     }
 
     .woocommerce-checkout .select2-selection {
@@ -302,7 +463,7 @@
     }
 
     .woocommerce-checkout .select2-container--default .select2-results__option[data-selected=true] {
-        @apply bg-neutral-800! font-medium! text-white!;
+        @apply bg-(--sscfw-primary-color)! font-medium! text-(--sscfw-primary-text-color)!;
     }
 
     .woocommerce-checkout .select2-container--default .select2-results__option--highlighted[data-selected=false] {
@@ -363,6 +524,26 @@
     @media (min-width: 1024px) {
         .checkout-order-summary-details .order-review-panel {
             @apply block!;
+        }
+    }
+
+    /* Style WooCommerce native blockUI overlays directly (delegates lifecycle 100% to WooCommerce & gateways) */
+    .woocommerce-checkout-review-order > .blockUI.blockOverlay,
+    .woocommerce-checkout-review-order-table > .blockUI.blockOverlay,
+    .woocommerce-checkout-payment > .blockUI.blockOverlay {
+        @apply rounded-xl! bg-white/65! opacity-100! backdrop-blur-[1px]!;
+
+        &::before {
+            @apply absolute! top-1/2! left-1/2! m-0! size-18! -translate-x-1/2! -translate-y-1/2! animate-spin! rounded-full! border-3! border-neutral-300! border-r-(--sscfw-primary-color)! bg-none! content-[""]!;
+        }
+    }
+
+    form.checkout.processing > .blockUI.blockOverlay,
+    form#order_review > .blockUI.blockOverlay {
+        @apply fixed! inset-0! z-1100! bg-white/65! opacity-100! backdrop-blur-[1px]!;
+
+        &::before {
+            @apply absolute! top-1/2! left-1/2! m-0! size-20! -translate-x-1/2! -translate-y-1/2! animate-spin! rounded-full! border-3! border-neutral-300! border-r-(--sscfw-primary-color)! bg-none! content-[""]!;
         }
     }
 }

@@ -12,16 +12,17 @@ namespace StoreStackCheckoutForWooCommerce;
 
 defined( 'ABSPATH' ) || exit;
 
-$sscfw_settings      = get_option( 'sscfw_settings', array() );
-$footer_text_enabled = ! empty( $sscfw_settings['enable_footer_text'] ) ? (string) $sscfw_settings['enable_footer_text'] : 'yes';
+$storestack_checkout_settings            = Settings::get_stored_settings();
+$storestack_checkout_footer_text_enabled = ! empty( $storestack_checkout_settings['enable_footer_text'] ) ? (string) $storestack_checkout_settings['enable_footer_text'] : 'yes';
 ?>
 
-<footer class="storestack-checkout-footer mt-6 border-t border-neutral-200 pt-4 lg:mt-10">
+<footer class="storestack-checkout-footer mt-6 border-t border-neutral-200 pt-4 text-(--sscfw-footer-text-color) lg:mt-10">
 
 	<ul class="flex flex-col items-center justify-center gap-3 text-xs lg:flex-row lg:justify-start lg:gap-4">
-		<?php if ( get_permalink( wc_terms_and_conditions_page_id() ) ) : ?>
+		<?php $storestack_checkout_terms_page_id = wc_terms_and_conditions_page_id(); ?>
+		<?php if ( 0 < $storestack_checkout_terms_page_id && get_permalink( $storestack_checkout_terms_page_id ) ) : ?>
 			<li class="inline-flex">
-				<a class="underline" href="<?php echo esc_url( get_permalink( wc_terms_and_conditions_page_id() ) ); ?>">
+				<a class="underline transition-colors" href="<?php echo esc_url( get_permalink( $storestack_checkout_terms_page_id ) ); ?>" target="_blank" rel="noopener noreferrer">
 					<?php esc_html_e( 'Terms and Conditions', 'storestack-checkout-for-woocommerce' ); ?>
 				</a>
 			</li>
@@ -29,21 +30,21 @@ $footer_text_enabled = ! empty( $sscfw_settings['enable_footer_text'] ) ? (strin
 		
 		<?php if ( get_privacy_policy_url() ) : ?>
 			<li class="inline-flex">
-				<a class="underline" href="<?php echo esc_url( get_privacy_policy_url() ); ?>">
+				<a class="underline transition-colors" href="<?php echo esc_url( get_privacy_policy_url() ); ?>" target="_blank" rel="noopener noreferrer">
 					<?php esc_html_e( 'Privacy Policy', 'storestack-checkout-for-woocommerce' ); ?>
 				</a>
 			</li>
 		<?php endif; ?>
 	</ul>
 
-	<?php if ( 'yes' === $footer_text_enabled ) : ?>
+	<?php if ( 'yes' === $storestack_checkout_footer_text_enabled ) : ?>
 		<div class="flex flex-col items-center justify-center mt-6 text-xs font-light text-center lg:items-start lg:text-left">
 			<?php
-			$footer_text = ! empty( $sscfw_settings['footer_text'] )
-				? (string) $sscfw_settings['footer_text']
+			$storestack_checkout_footer_text = ! empty( $storestack_checkout_settings['footer_text'] )
+				? (string) $storestack_checkout_settings['footer_text']
 				: sprintf( '&copy; %s %s. %s', gmdate( 'Y' ), get_bloginfo( 'name' ), __( 'All rights reserved.', 'storestack-checkout-for-woocommerce' ) );
 
-			echo wp_kses_post( $footer_text );
+			echo wp_kses_post( $storestack_checkout_footer_text );
 			?>
 		</div>
 	<?php endif; ?>

@@ -1,64 +1,106 @@
-.payment_methods .form-row:not([data-pagarme-element="fields-cc-data"] .form-row) {
-    @apply relative rounded-lg border border-neutral-300 bg-white mt-4;
+[class*="payment_method_woo-pagarme-payments-"] .form-row:not([data-pagarme-element="fields-cc-data"] .form-row):not(:has(input[type="checkbox"], input[type="radio"])) {
+    @apply relative mt-4 rounded-(--sscfw-input-radius) border border-neutral-300 bg-white;
+
+    &:focus-within {
+        @apply border-(--sscfw-accent-color) ring-1 ring-(--sscfw-accent-color);
+    }
 
     /* Base label */
     & label {
         @apply pointer-events-none absolute top-3.5 left-3.5 z-10 block! text-sm! text-neutral-500 transition-all duration-200 ease-in-out select-none;
     }
 
-    /* Floating label state: active on focus, input value, autofill, OR if it contains a select */
-    &:focus-within label,
-    &:has(input:not(:placeholder-shown)) label,
-    &:has(input:-webkit-autofill) label,
-    &:has(select) label {
-        @apply top-1.25 text-[11px]! font-medium;
-    }
-
     /* Text input elements */
-    & input {
-        @apply h-12! w-full! bg-transparent px-3.5! pb-0! text-sm! text-neutral-900 transition-all duration-200 ease-in-out focus:outline-none;
+    & input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
+        @apply h-12! w-full! bg-transparent px-3.5! pb-0! text-base! text-neutral-900 transition-all duration-200 ease-in-out focus:outline-none sm:text-sm!;
     }
 
-    &:focus-within input,
-    &:has(input:not(:placeholder-shown)) input,
-    &:has(input:-webkit-autofill) input {
-        @apply pt-4!;
+    /* Floating label state: active on focus, input value, autofill, OR if it contains a select */
+    &:focus-within,
+    &:has(input[placeholder]:not([placeholder=""])),
+    &:has(input:not(:placeholder-shown)),
+    &:has(input:-webkit-autofill),
+    &:has(select) {
+        & label {
+            @apply top-1.25 text-[11px]! font-medium;
+        }
+
+        & input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
+            @apply pt-4!;
+        }
     }
 
     /* Select elements */
     & select {
-        @apply h-12! w-full! cursor-pointer appearance-none bg-transparent px-3.5! pb-0! pt-4! text-sm! text-neutral-900 focus:outline-none;
+        @apply h-12! w-full! cursor-pointer appearance-none bg-transparent px-3.5! pb-0! pt-4! text-base! text-neutral-900 focus:outline-none sm:text-sm!;
     }
 
     /* Custom dropdown arrow only for select elements */
-    &:has(select)::after {
+    &:has(select:not(.select2-hidden-accessible))::after {
         @apply pointer-events-none absolute top-0 right-2 h-full w-5.5 bg-neutral-600 mask-center mask-no-repeat content-[""];
         mask-image: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGZpbGw9Im5vbmUiIHZpZXdCb3g9IjAgMCAyNCAyNCIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZT0iY3VycmVudENvbG9yIiBjbGFzcz0ic2l6ZS02Ij4NCiAgPHBhdGggc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkPSJNOC4yNSAxNSAxMiAxOC43NSAxNS43NSAxNW0tNy41LTZMMTIgNS4yNSAxNS43NSA5IiAvPg0KPC9zdmc+DQo=);
     }
 }
 
 [data-pagarme-element="fields-cc-data"] {
-    @apply mt-4 flex flex-wrap divide-x divide-y divide-neutral-300 overflow-clip rounded-xl border border-neutral-300 bg-white;
+    @apply mt-4 grid grid-cols-2 gap-px overflow-clip rounded-xl border border-neutral-300 bg-neutral-300;
 
     .form-row {
-        @apply relative;
+        @apply relative m-0! w-full! bg-white;
 
-        & label {
-            @apply pointer-events-none absolute top-1.25 left-3.5 z-10 block! text-[11px]! font-medium text-neutral-500 transition-all duration-200 ease-in-out select-none;
+         &:first-child {
+            @apply rounded-t-[calc(var(--radius-xl)-1px)];
         }
 
-        & input {
-            @apply h-12! w-full! bg-transparent px-3.5! pb-0! pt-4! text-sm! text-neutral-900 transition-all duration-200 ease-in-out focus:outline-none;
+        &.form-row-wide:last-child {
+            @apply rounded-b-[calc(var(--radius-xl)-1px)];
+        }
+
+        &.form-row-first:nth-last-child(2) {
+            @apply rounded-bl-[calc(var(--radius-xl)-1px)];
+        }
+
+        &.form-row-last:last-child {
+            @apply rounded-br-[calc(var(--radius-xl)-1px)];
+        }
+
+        &:focus-within {
+            @apply z-10 inset-ring-1 inset-ring-(--sscfw-accent-color);
+        }
+
+        & label {
+            @apply pointer-events-none absolute top-3.5 left-3.5 z-10 block! text-sm! text-neutral-500 transition-all duration-200 ease-in-out select-none;
+        }
+
+        & input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
+            @apply h-12! w-full! bg-transparent px-3.5! pb-0! text-base! text-neutral-900 transition-all duration-200 ease-in-out focus:outline-none sm:text-sm!;
+        }
+
+        & input.pagarme-card-form-card-number {
+            @apply pr-14!;
+        }
+
+        &:focus-within,
+        &:has(input[placeholder]:not([placeholder=""])),
+        &:has(input:not(:placeholder-shown)),
+        &:has(input:-webkit-autofill) {
+            & label {
+                @apply top-1.25 text-[11px]! font-medium;
+            }
+
+            & input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
+                @apply pt-4!;
+            }
         }
     }
 
     .form-row-wide {
-        @apply w-full;
+        @apply col-span-2;
     }
 
     .form-row-first,
     .form-row-last {
-        @apply w-1/2;
+        @apply col-span-1;
     }
 }
 

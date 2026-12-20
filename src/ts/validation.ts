@@ -3,17 +3,6 @@
  * Client-side field validation utilities and text formatters.
  */
 
-declare global {
-    interface Window {
-        storeStackCheckoutValidation: {
-            messages: {
-                required: string;
-                invalid: string;
-            };
-        };
-    }
-}
-
 type ErrorType = 'required' | 'invalid';
 
 /**
@@ -22,19 +11,27 @@ type ErrorType = 'required' | 'invalid';
  *
  * @param type - The kind of validation error to display.
  * @param fieldId - The field ID used to locate its error message element.
- * @param label - The human-readable field label inserted into the message.
+ * @param field - The target field element.
  * @returns Nothing.
  */
-export function showError(type: ErrorType, fieldId: string, label: string): void {
-    const el = Array.from(document.querySelectorAll<HTMLSpanElement>('span[data-error-for]'))
-        .find((candidate) => candidate.dataset.errorFor === fieldId);
+export function showError(type: ErrorType, fieldId: string, field: CheckoutField): void {
+    const escaped = CSS.escape(fieldId);
+    let el = document.querySelector<HTMLSpanElement>(`span[data-error-for="${escaped}"]`);
 
-    if (el) {
-        const message = formatErrorMessage(type, label);
-        el.textContent = message;
-        el.removeAttribute('hidden');
-        el.removeAttribute('aria-hidden');
+    if (!el) {
+        el = document.createElement('span');
+        el.dataset.errorFor = fieldId;
+        el.id = `${fieldId}_error`;
+        el.hidden = true;
+        el.setAttribute('aria-live', 'polite');
+        el.classList.add('field-error');
+        field.closest('.form-row')?.append(el);
     }
+
+    el.textContent = formatErrorMessage(type, fieldLabel(field));
+    el.hidden = false;
+    field.setAttribute('aria-invalid', 'true');
+    field.setAttribute('aria-describedby', el.id);
 }
 
 /**
@@ -45,23 +42,28 @@ export function showError(type: ErrorType, fieldId: string, label: string): void
  * @returns The formatted validation message.
  */
 function formatErrorMessage(type: ErrorType, label: string): string {
-    return window.storeStackCheckoutValidation.messages[type].replace('%s', label);
+    const i18n = window.storeStackCheckout?.i18n?.validation;
+    const message = i18n?.[type] || (type === 'required' ? '%s is required.' : '%s is invalid.');
+    return message.replace('%s', label);
 }
 
 /**
  * Clear a field error previously set by showError.
  *
  * @param fieldId - The field ID used to locate its error message element.
+ * @param field - The target field element.
  * @returns Nothing.
  */
-export function clearError(fieldId: string): void {
-    const el = Array.from(document.querySelectorAll<HTMLSpanElement>('span[data-error-for]'))
-        .find((candidate) => candidate.dataset.errorFor === fieldId);
+export function clearError(fieldId: string, field: CheckoutField): void {
+    if (!fieldId) return;
+    const escaped = CSS.escape(fieldId);
+    const el = document.querySelector<HTMLSpanElement>(`span[data-error-for="${escaped}"]`);
 
     if (el) {
         el.textContent = '';
-        el.setAttribute('hidden', '');
-        el.setAttribute('aria-hidden', 'true');
+        el.hidden = true;
+        field.removeAttribute('aria-invalid');
+        field.removeAttribute('aria-describedby');
     }
 }
 
@@ -72,7 +74,7 @@ export function clearError(fieldId: string): void {
  * @returns Whether the value matches the expected email format.
  */
 export function isValidEmail(value: string): boolean {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+    return /^[^\s@]+@(?:[^\s@.]+\.)+[^\s@.]{2,}$/.test(value.trim());
 }
 
 /**
@@ -174,7 +176,14 @@ export function isValidCNPJ(value: string): boolean {
  * @returns Whether the number contains 10 or 11 digits.
  */
 export function isValidBRPhone(value: string): boolean {
-    const digits = value.replace(/\D/g, '');
+    let digits = value
+        .replace(/\D/g, ''); // Remove non-digit characters
+    
+    // Remove country code if present
+    if (digits.length >= 12 && digits.startsWith('55')) {
+        digits = digits.slice(2);
+    }
+
     return digits.length === 10 || digits.length === 11;
 }
 
@@ -330,7 +339,7 @@ function validateFields(form: HTMLFormElement): boolean {
     const requiredFields = new Set<CheckoutField>();
     const nativeConstraintFields = new Set<CheckoutField>();
     const shipToDifferentAddress = form.querySelector<HTMLInputElement>('#ship-to-different-address-checkbox');
-    const validateShippingFields = !shipToDifferentAddress || shipToDifferentAddress.checked;
+    const validateShippingFields = shipToDifferentAddress?.checked;
 
     /**
      * Check whether a field should participate in this form validation pass.
@@ -338,17 +347,20 @@ function validateFields(form: HTMLFormElement): boolean {
      * @param field - The element to check.
      * @returns Whether it is eligible and enabled for this validation pass.
      */
-    const shouldValidateField = (field: Element): field is CheckoutField => {
-        if (!isEligibleField(field)) return false;
-        if (!validateShippingFields && isShippingField(field)) {
-            clearError(field.id || field.name || '');
+    const shouldValidateField = (field: CheckoutField): field is CheckoutField => {
+        if (
+            !isEligibleField(field)
+            || ( !validateShippingFields && isShippingField(field) )
+        ) {
+            const id = field.type === 'radio' ? field.name : field.id;
+            clearError(id || '', field);
             return false;
         }
         return true;
     };
 
     form.querySelectorAll('.validate-required').forEach((wrapper) => {
-        wrapper.querySelectorAll(REQUIRED_FIELD_SELECTOR).forEach((field) => {
+        wrapper.querySelectorAll<CheckoutField>(REQUIRED_FIELD_SELECTOR).forEach((field) => {
             if (shouldValidateField(field)) requiredFields.add(field);
         });
     });
@@ -373,37 +385,47 @@ function validateFields(form: HTMLFormElement): boolean {
  * @param required - Whether the field must have a value.
  * @returns Whether the field is valid.
  */
-function validateField(field: CheckoutField, form: HTMLFormElement, required: boolean): boolean {
-    const fieldId = field.id || field.name || '';
+function validateField(field: CheckoutField, form: HTMLFormElement, isRequired: boolean): boolean {
+    const fieldId = field.type === 'radio' ? field.name : field.id;
     if (!fieldId) return true;
 
-    if (required && !fieldHasValue(field, form)) {
-        showError('required', fieldId, fieldLabel(field));
+    if (isRequired && !fieldHasValue(field, form)) {
+        showError('required', fieldId, field);
         return false;
     }
 
     if (!field.validity.valid) {
-        showError('invalid', fieldId, fieldLabel(field));
+        showError('invalid', fieldId, field);
         return false;
     }
 
-    const brazilianFieldConfig = brazilianConfigFields.find((config) => config.id === fieldId);
+    if (
+        field instanceof HTMLInputElement &&
+        (field.type === 'email' || field.closest('.validate-email')) &&
+        field.value.trim() !== '' &&
+        !isValidEmail(field.value)
+    ) {
+        showError('invalid', fieldId, field);
+        return false;
+    }
+
+    const brazilianFieldConfig = brazilianConfigFields.find((config) => config.id === field.id);
     if (brazilianFieldConfig) {
-        const countryFieldId = fieldId.startsWith('billing_') ? 'billing_country' : 'shipping_country';
+        const countryFieldId = field.id.startsWith('billing_') ? 'billing_country' : 'shipping_country';
         const countryField = document.getElementById(countryFieldId) as HTMLSelectElement | null;
-        const isBrazil = (countryField && countryField.value) ? countryField.value === 'BR' : true;
+        const isBrazil = countryField?.value === 'BR';
         if (isBrazil) {
             const personType = document.getElementById('billing_persontype');
             const personTypeValue = isEligibleField(personType) ? personType.value : '';
-            if (personTypeValue && !validateBrazilianField(field, brazilianFieldConfig, personTypeValue)) {
-                showError('invalid', fieldId, fieldLabel(field));
+            if (!validateBrazilianField(field, fieldId, brazilianFieldConfig, personTypeValue)) {
+                showError('invalid', fieldId, field);
                 return false;
             }
         }
         
     }
 
-    clearError(fieldId);
+    clearError(fieldId, field);
     return true;
 }
 
@@ -411,28 +433,29 @@ function validateField(field: CheckoutField, form: HTMLFormElement, required: bo
  * Validate a configured Brazilian field according to the selected person type.
  *
  * @param field - The checkout field to validate.
+ * @param fieldId - The field identifier (id or name)
  * @param brazilianFieldConfig - The field-specific Brazilian validation configuration.
  * @param personType - The selected person type value.
  * @returns Whether the field is valid for the selected person type.
  */
-function validateBrazilianField(field: CheckoutField, brazilianFieldConfig: BrazilianFieldConfig, personType: string): boolean {
+function validateBrazilianField(field: CheckoutField, fieldId: string, brazilianFieldConfig: BrazilianFieldConfig, personType: string): boolean {
     if (
-        ('billing_cpf' === field.id && personType !== '1') ||
-        ('billing_cnpj' === field.id && personType !== '2')
+        (personType && 'billing_cpf' === fieldId && personType !== '1') ||
+        (personType && 'billing_cnpj' === fieldId && personType !== '2')
     ) {
-        clearError(field.id);
+        clearError(fieldId, field);
         return true;
     }
 
     const value = field.value.trim();
 
     if (!value) {
-        clearError(field.id);
+        clearError(fieldId, field);
         return true;
     }
 
     if (brazilianFieldConfig.validate && brazilianFieldConfig.validate(value)) {
-        clearError(field.id);
+        clearError(fieldId, field);
         return true;
     }
 
@@ -446,13 +469,25 @@ function validateBrazilianField(field: CheckoutField, brazilianFieldConfig: Braz
  * @returns Nothing.
  */
 function focusFirstInvalidField(form: HTMLFormElement): void {
-    const invalidError = Array.from(
-        form.querySelectorAll<HTMLSpanElement>('span[data-error-for]')
-    ).find((error) => error.textContent?.trim());
-    if (!invalidError?.dataset.errorFor) return;
+    const errors = form.querySelectorAll<HTMLSpanElement>('span[data-error-for]');
 
-    const field = document.getElementById(invalidError.dataset.errorFor);
-    if (field instanceof HTMLElement && form.contains(field)) field.focus();
+    for (const error of errors) {
+        if (!error.textContent?.trim()) continue;
+
+        const fieldId = error.dataset.errorFor;
+        if (!fieldId) continue;
+
+        const escaped = CSS.escape(fieldId);
+        const field =
+            form.querySelector<HTMLElement>(`#${escaped}`) ??
+            form.querySelector<HTMLElement>(`[name="${escaped}"]`);
+
+        if (field && field.checkVisibility()) {
+            field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            field.focus({ preventScroll: true });
+            return;
+        }
+    }
 }
 
 /**
@@ -474,14 +509,14 @@ function attachFieldHandlers(form: HTMLFormElement): void {
         const field = event.target.closest(REQUIRED_FIELD_SELECTOR);
         if (!isEligibleField(field) || !form.contains(field)) return;
 
-        const required = field.required || field.closest('.validate-required') !== null;
-        if (!required) return;
+        const isRequired = field.required || field.closest('.validate-required') !== null;
 
-        validateField(field, form, true);
+        validateField(field, form, isRequired);
     };
 
     form.addEventListener('change', validate);
     form.addEventListener('blur', validate, true);
+    (jQuery as any)(document.body).on('country_to_state_changed', validate);
 }
 
 /**
@@ -490,24 +525,24 @@ function attachFieldHandlers(form: HTMLFormElement): void {
  * @param form - The checkout form receiving the handlers.
  * @returns Nothing.
  */
-function attachCapitalizationHandlers(form: HTMLFormElement): void {
-    const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-        'input[id$="_first_name"], input[id$="_last_name"], input[id$="_address_1"], input[id$="_address_2"], input[id$="_city"], input[id$="_neighborhood"]'
-    );
+// function attachCapitalizationHandlers(form: HTMLFormElement): void {
+//     const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+//         'input[id$="_first_name"], input[id$="_last_name"], input[id$="_address_1"], input[id$="_address_2"], input[id$="_city"], input[id$="_neighborhood"]'
+//     );
 
-    fields.forEach((field) => {
-        /**
-         * Normalize and capitalize the current field value.
-         *
-         * @returns Nothing.
-         */
-        const capitalize = () => {
-            field.value = capitalizeWords(field.value);
-        };
-        field.addEventListener('change', capitalize);
-        field.addEventListener('blur', capitalize);
-    });
-}
+//     fields.forEach((field) => {
+//         /**
+//          * Normalize and capitalize the current field value.
+//          *
+//          * @returns Nothing.
+//          */
+//         const capitalize = () => {
+//             field.value = capitalizeWords(field.value);
+//         };
+//         field.addEventListener('change', capitalize);
+//         field.addEventListener('blur', capitalize);
+//     });
+// }
 
 /**
  * Initialize checkout submission validation and field event handlers.
@@ -518,8 +553,6 @@ export function initCheckoutValidation(): void {
     const form = document.querySelector<HTMLFormElement>('form.checkout, form.woocommerce-checkout');
     if (!form) return;
 
-    form.noValidate = true;
-
     /**
      * Stop submission and focus the first invalid field when validation fails.
      *
@@ -527,14 +560,18 @@ export function initCheckoutValidation(): void {
      * @returns Nothing.
      */
     const handleSubmit = (event: SubmitEvent): void => {
-        if (validateFields(form)) return;
+        try {
+            if (validateFields(form)) return;
 
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        focusFirstInvalidField(form);
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            focusFirstInvalidField(form);
+        } catch (error) {
+            console.error('Checkout client validation error:', error);
+        }
     };
     form.addEventListener('submit', handleSubmit, true);
 
     attachFieldHandlers(form);
-    attachCapitalizationHandlers(form);
+    // attachCapitalizationHandlers(form);
 }

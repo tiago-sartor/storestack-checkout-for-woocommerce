@@ -6,11 +6,17 @@
 // jQuery — loaded by WordPress core before our scripts run.
 declare const jQuery: ((...args: unknown[]) => JQueryInstance) & {
     (selector: unknown): JQueryInstance;
+    scroll_to_notices?: (scrollElement: JQueryInstance) => void;
 };
 
 interface JQueryInstance {
     on(event: string, handler: (...args: unknown[]) => void): JQueryInstance;
-    trigger(event: string): JQueryInstance;
+    trigger(event: string, extraParameters?: unknown[]): JQueryInstance;
+    is(selector: string): boolean;
+    stop(clearQueue?: boolean): JQueryInstance;
+    block?: (options?: Record<string, unknown>) => JQueryInstance;
+    unblock?: () => JQueryInstance;
+    removeClass(className: string): JQueryInstance;
     [key: string]: unknown;
 }
 
@@ -22,3 +28,42 @@ declare const wc_checkout_params: {
     [key: string]: string | undefined;
 };
 
+// WordPress Block Editor globals (loaded on block editor screens).
+interface WpEditorGlobals {
+    blocks?: {
+        registerBlockType: (name: string, settings: Record<string, unknown>) => unknown;
+    };
+    element?: {
+        createElement: (
+            type: unknown,
+            props: Record<string, unknown> | null,
+            ...children: unknown[]
+        ) => unknown;
+    };
+    blockEditor?: {
+        useBlockProps: (props?: Record<string, unknown>) => Record<string, unknown>;
+    };
+}
+
+// storeStackCheckout / storeStackCheckoutBlockEditor — localized by class-checkout.php.
+interface Window {
+    wp?: WpEditorGlobals;
+    storeStackCheckout?: {
+        i18n?: {
+            validation?: {
+                required?: string;
+                invalid?: string;
+            };
+            coupon?: {
+                error?: string;
+            };
+        };
+    };
+    storeStackCheckoutBlockEditor?: {
+        title?: string;
+        badge?: string;
+        description?: string;
+        settingsUrl?: string;
+        settingsCta?: string;
+    };
+}

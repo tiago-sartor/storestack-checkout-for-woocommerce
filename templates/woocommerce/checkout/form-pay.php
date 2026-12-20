@@ -1,32 +1,38 @@
 <?php
-
 /**
  * Pay for order form
  *
  * @see https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
- * @version 8.2.0
+ * @version 10.9.0
  */
 
 declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
-
-/* WooCommerce Notices */
-woocommerce_output_all_notices();
 ?>
 
 <form id="order_review" method="post" class="">
 
-	<div class="relative grid grid-cols-1 lg:grid-cols-2 lg:items-start">
+	<div class="storestack-checkout-layout relative grid grid-cols-1 lg:grid-cols-2 lg:items-start">
 
 		<!-- Payment & Customer (Left Column) -->
-		<div class="bg-neutral-50 lg:flex lg:justify-end">
+		<div class="storestack-checkout-form-column bg-neutral-50 lg:flex lg:justify-end">
 			<div class="max-w-xl space-y-4 p-4 lg:p-10">
+
+				<div id="checkout-notices-slot" class="hidden has-[.woocommerce-error,.woocommerce-info,.woocommerce-message,.woocommerce-notice,.wc-block-components-notice-banner]:block">
+					<?php woocommerce_output_all_notices(); ?>
+				</div>
+
 				<h1 class="pb-3 text-2xl font-semibold tracking-tight border-b border-neutral-200">
-					<?php esc_html_e( 'Pay for order', 'woocommerce' ); ?>
+					<?php esc_html_e( 'Pay for order', 'storestack-checkout-for-woocommerce' ); ?>
 				</h1>
 
-				<?php wc_get_template( 'order/order-details-customer.php', array( 'order' => $order ) ); ?>
+				<?php
+				// Prevent customer details from being displayed for unauthorized users.
+				if ( is_user_logged_in() && $order->get_user_id() === get_current_user_id() ) :
+					?>
+					<?php wc_get_template( 'order/order-details-customer.php', array( 'order' => $order ) ); ?>
+				<?php endif; ?>
 
 				<?php
 				/**
@@ -41,10 +47,10 @@ woocommerce_output_all_notices();
 					<?php if ( $order->needs_payment() ) : ?>
 
 						<h2 class="mb-4 text-lg font-semibold tracking-tight">
-							<?php esc_html_e( 'Payment', 'woocommerce' ); ?>
+							<?php esc_html_e( 'Payment', 'storestack-checkout-for-woocommerce' ); ?>
 						</h2>
 
-						<ul class="wc_payment_methods payment_methods methods rounded-xl border border-neutral-300 divide-y divide-neutral-200 overflow-hidden bg-white shadow-2xs mb-6">
+						<ul class="wc_payment_methods payment_methods methods rounded-xl border border-neutral-300 divide-y divide-neutral-200 bg-white shadow-2xs mb-6" aria-label="<?php esc_attr_e( 'Payment methods', 'storestack-checkout-for-woocommerce' ); ?>">
 							<?php
 							if ( ! empty( $available_gateways ) ) {
 								foreach ( $available_gateways as $gateway ) {
@@ -52,7 +58,7 @@ woocommerce_output_all_notices();
 								}
 							} else {
 								echo '<li class="p-6 text-sm text-neutral-500 bg-neutral-50">';
-								wc_print_notice( apply_filters( 'woocommerce_no_available_payment_methods_message', esc_html__( 'Sorry, it seems that there are no available payment methods for your location. Please contact us if you require assistance or wish to make alternate arrangements.', 'woocommerce' ) ), 'notice' );
+								wc_print_notice( apply_filters( 'woocommerce_no_available_payment_methods_message', esc_html__( 'Sorry, it seems that there are no available payment methods for your location. Please contact us if you require assistance or wish to make alternate arrangements.', 'storestack-checkout-for-woocommerce' ) ), 'notice' );
 								echo '</li>';
 							}
 							?>
@@ -68,7 +74,7 @@ woocommerce_output_all_notices();
 
 						<?php ob_start(); ?>
 						<button
-							class="storestack-checkout-button-primary mt-8 flex w-full min-w-56 cursor-pointer items-center justify-center gap-2 px-8 py-4 text-base font-semibold shadow-sm transition-all"
+							class="storestack-checkout-button-primary mt-8 flex w-full min-w-56 cursor-pointer items-center justify-center gap-2 rounded-(--sscfw-button-radius) bg-(--sscfw-primary-color) px-8 py-4 text-base font-semibold text-(--sscfw-primary-text-color) shadow-sm transition-all hover:bg-(--sscfw-primary-hover-color)"
 							type="submit"
 							id="place_order"
 							value="<?php echo esc_attr( $order_button_text ); ?>"
@@ -105,7 +111,7 @@ woocommerce_output_all_notices();
 		</div>
 
 		<!-- Order Summary (Right Column) -->
-		<div class="order-first max-w-xl p-4 lg:p-10 lg:order-last">
+		<div class="storestack-checkout-summary-column order-first max-w-xl p-4 lg:p-10 lg:order-last">
 			<?php wc_get_template( 'order/order-details.php', array( 'order_id' => $order->get_id() ) ); ?>
 		</div>
 

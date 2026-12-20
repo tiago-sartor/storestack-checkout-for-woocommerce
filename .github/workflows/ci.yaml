@@ -77,3 +77,25 @@ jobs:
 
             - name: Run PHPStan Analysis
               run: vendor/bin/phpstan analyse --memory-limit=2048M --error-format=github
+
+    frontend:
+        name: "Frontend: TypeScript & CSS"
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout Code
+              uses: actions/checkout@v7
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: "lts/*"
+                  cache: "npm"
+
+            - name: Install Dependencies
+              run: npm ci
+
+            - name: Typecheck & Build Assets
+              run: npm run build
+
+            - name: Verify Built Assets Are Up to Date
+              run: git diff --exit-code assets/js/checkout.js assets/js/block-checkout-editor.js assets/css/frontend.css

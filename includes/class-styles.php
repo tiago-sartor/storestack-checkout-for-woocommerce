@@ -22,13 +22,6 @@ defined( 'ABSPATH' ) || exit;
 class Styles {
 
 	/**
-	 * Unified settings option key in wp_options.
-	 *
-	 * @var string
-	 */
-	private const SETTINGS_KEY = 'sscfw_settings';
-
-	/**
 	 * Initialize style hooks.
 	 */
 	public function __construct() {
@@ -38,77 +31,31 @@ class Styles {
 	}
 
 	/**
-	 * Retrieve all style settings merged with defaults.
-	 *
-	 * @return array<string, string> Merged style settings array.
-	 */
-	public function get_settings(): array {
-		$defaults = array(
-			'primary_color'       => '#171717',
-			'primary_hover_color' => '#404040',
-			'primary_text_color'  => '#ffffff',
-			'accent_color'        => '#262626',
-			'link_color'          => '#0084d1',
-			'link_hover'          => '#005289',
-			'header_bg_color'     => '#171717',
-			'header_text_color'   => '#ffffff',
-			'footer_text_color'   => '#737373',
-			'button_radius'       => '6px',
-			'input_radius'        => '6px',
-			'custom_css'          => '',
-		);
-
-		$stored_settings = get_option( self::SETTINGS_KEY, array() );
-
-		if ( ! is_array( $stored_settings ) ) {
-			$stored_settings = array();
-		}
-
-		$settings = array();
-
-		foreach ( $defaults as $key => $default_value ) {
-			if ( isset( $stored_settings[ $key ] ) && '' !== $stored_settings[ $key ] ) {
-				$settings[ $key ] = $stored_settings[ $key ];
-			} else {
-				$settings[ $key ] = $default_value;
-			}
-		}
-
-		/**
-		 * Filters the style settings before CSS generation.
-		 *
-		 * @since 1.0.0
-		 *
-		 * @param array $settings Merged style settings array.
-		 */
-		return apply_filters( 'storestack_checkout_style_settings', $settings );
-	}
-
-	/**
 	 * Generate the CSS rules based on the user-defined settings.
 	 *
 	 * @return string
 	 */
 	public function generate_css(): string {
-		$settings = $this->get_settings();
+		$defaults = Settings::get_default_settings();
+		$settings = Settings::get_stored_settings();
 
-		// Sanitize colors.
-		$primary_color       = sanitize_hex_color( (string) $settings['primary_color'] ) ?? '';
-		$primary_hover_color = sanitize_hex_color( (string) $settings['primary_hover_color'] ) ?? '';
-		$primary_text_color  = sanitize_hex_color( (string) $settings['primary_text_color'] ) ?? '';
-		$accent_color        = sanitize_hex_color( (string) $settings['accent_color'] ) ?? '';
-		$link_color          = sanitize_hex_color( (string) $settings['link_color'] ) ?? '';
-		$link_hover          = sanitize_hex_color( (string) $settings['link_hover'] ) ?? '';
-		$header_bg_color     = sanitize_hex_color( (string) $settings['header_bg_color'] ) ?? '';
-		$header_text_color   = sanitize_hex_color( (string) $settings['header_text_color'] ) ?? '';
-		$footer_text_color   = sanitize_hex_color( (string) $settings['footer_text_color'] ) ?? '';
+		// Sanitize colors, falling back to defaults when empty or invalid.
+		$primary_color       = Helpers::sanitize_color( (string) $settings['primary_color'], $defaults['primary_color'] );
+		$primary_hover_color = Helpers::sanitize_color( (string) $settings['primary_hover_color'], $defaults['primary_hover_color'] );
+		$primary_text_color  = Helpers::sanitize_color( (string) $settings['primary_text_color'], $defaults['primary_text_color'] );
+		$accent_color        = Helpers::sanitize_color( (string) $settings['accent_color'], $defaults['accent_color'] );
+		$link_color          = Helpers::sanitize_color( (string) $settings['link_color'], $defaults['link_color'] );
+		$link_hover          = Helpers::sanitize_color( (string) $settings['link_hover'], $defaults['link_hover'] );
+		$header_bg_color     = Helpers::sanitize_color( (string) $settings['header_bg_color'], $defaults['header_bg_color'] );
+		$header_text_color   = Helpers::sanitize_color( (string) $settings['header_text_color'], $defaults['header_text_color'] );
+		$footer_text_color   = Helpers::sanitize_color( (string) $settings['footer_text_color'], $defaults['footer_text_color'] );
 
-		// Sanitize dimensions.
-		$button_radius = $this->sanitize_dimension( (string) $settings['button_radius'] );
-		$input_radius  = $this->sanitize_dimension( (string) $settings['input_radius'] );
+		// Sanitize dimensions, falling back to defaults when empty or invalid.
+		$button_radius = Helpers::sanitize_dimension( (string) $settings['button_radius'], $defaults['button_radius'] );
+		$input_radius  = Helpers::sanitize_dimension( (string) $settings['input_radius'], $defaults['input_radius'] );
 
 		// Sanitize custom CSS.
-		$custom_css = wp_strip_all_tags( (string) $settings['custom_css'] );
+		$custom_css = Helpers::sanitize_custom_css( (string) $settings['custom_css'] );
 
 		ob_start();
 		?>
@@ -117,7 +64,7 @@ class Styles {
 			--sscfw-primary-hover-color: <?php echo esc_attr( $primary_hover_color ); ?>;
 			--sscfw-primary-text-color: <?php echo esc_attr( $primary_text_color ); ?>;
 			--sscfw-accent-color: <?php echo esc_attr( $accent_color ); ?>;
-			--sscfw-link-color: <?php echo esc_attr( $link_color ); ?>;            
+			--sscfw-link-color: <?php echo esc_attr( $link_color ); ?>;
 			--sscfw-link-hover: <?php echo esc_attr( $link_hover ); ?>;
 			--sscfw-header-bg: <?php echo esc_attr( $header_bg_color ); ?>;
 			--sscfw-header-text-color: <?php echo esc_attr( $header_text_color ); ?>;
@@ -126,59 +73,32 @@ class Styles {
 			--sscfw-input-radius: <?php echo esc_attr( $input_radius ); ?>;
 		}
 
-		/* Header customization */
-		.storestack-checkout-header {
-			background-color: var(--sscfw-header-bg);
-			color: var(--sscfw-header-text-color);
-		}
+		@layer base {
+			/* Form inputs and controls */        
+			.form-row input,
+			.form-row select,
+			.form-row textarea {
+				border-radius: var(--sscfw-input-radius);
+			}
+			.form-row input:focus,
+			.form-row select:focus,
+			.form-row textarea:focus {
+				border-color: var(--sscfw-accent-color);
+				outline-color: var(--sscfw-accent-color);
+			}
 
-		.storestack-checkout-header a,
-		.storestack-checkout-header svg {
-			color: var(--sscfw-header-text-color) !important;
-		}
-
-		/* Footer customization */
-		.storestack-checkout-footer {
-			color: var(--sscfw-footer-text-color);
-		}
-
-		/* Primary action button (Place Order / Submit) */
-		.storestack-checkout-button-primary {
-			background-color: var(--sscfw-primary-color);
-			color: var(--sscfw-primary-text-color);
-			border-radius: var(--sscfw-button-radius);
-		}
-
-		.storestack-checkout-button-primary:hover {
-			background-color: var(--sscfw-primary-hover-color);
-		}
-
-		/* Form inputs and controls */        
-		.form-row input,
-		.form-row select,
-		.form-row textarea {
-			border-radius: var(--sscfw-input-radius);
-		}
-
-		.form-row input:focus,
-		.form-row select:focus,
-		.form-row textarea:focus {
-			border-color: var(--sscfw-accent-color);
-			outline-color: var(--sscfw-accent-color);
-		}
-
-		/* Links */
-		.woocommerce-checkout a:not(.button) {
-			color: var(--sscfw-link-color);
-		}
-
-		.woocommerce-checkout a:not(.button):hover {
-			color: var(--sscfw-link-hover);
+			/* Links */
+			.woocommerce-checkout a {
+				color: var(--sscfw-link-color);
+			}
+			.woocommerce-checkout a:hover {
+				color: var(--sscfw-link-hover);
+			}
 		}
 
 		<?php if ( ! empty( $custom_css ) ) : ?>
-		/* User-defined Custom CSS */
-			<?php echo wp_kses( $custom_css, array() ); ?>
+			/* User-defined Custom CSS */
+			<?php echo $custom_css; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Custom CSS is sanitized before output. ?>
 		<?php endif; ?>
 		
 		<?php
@@ -209,32 +129,5 @@ class Styles {
 		if ( ! empty( $css ) && wp_style_is( Checkout::STYLE_HANDLE, 'enqueued' ) ) {
 			wp_add_inline_style( Checkout::STYLE_HANDLE, $css );
 		}
-	}
-
-	/**
-	 * Sanitize a CSS dimension value (e.g. '8px', '0.5rem', '50%').
-	 *
-	 * @param string $dimension      Raw dimension string.
-	 * @param string $default_value  Default fallback dimension.
-	 * @return string
-	 */
-	private function sanitize_dimension( string $dimension, string $default_value = '' ): string {
-		$dimension = trim( $dimension );
-
-		if ( empty( $dimension ) ) {
-			return $default_value;
-		}
-
-		// Validate dimension with common CSS units.
-		if ( preg_match( '/^[0-9]+(\.[0-9]+)?(px|em|rem|%|vh|vw)$/i', $dimension ) ) {
-			return esc_attr( $dimension );
-		}
-
-		// If integer only, treat as pixels.
-		if ( is_numeric( $dimension ) ) {
-			return absint( $dimension ) . 'px';
-		}
-
-		return $default_value;
 	}
 }

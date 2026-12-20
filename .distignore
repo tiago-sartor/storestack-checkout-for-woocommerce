@@ -10,5 +10,4 @@ tsconfig.json
 vendor/
 composer*
 phpstan*
-
-skills-lock.json
+phpcs.xml

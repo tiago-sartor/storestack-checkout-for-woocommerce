@@ -10,10 +10,9 @@
  * License URI:          https://www.gnu.org/licenses/gpl-3.0.html
  * Text Domain:          storestack-checkout-for-woocommerce
  * Requires at least:    6.7
- * Tested up to:         7.1
  * Requires Plugins:     woocommerce
- * WC requires at least: 10.0
- * WC tested up to:      11.2
+ * WC requires at least: 11.2
+ * WC tested up to:      11.3
  * Requires PHP:         8.2
  *
  * @package StoreStackCheckoutForWooCommerce
@@ -45,7 +44,6 @@ class Loader {
 	public function __construct() {
 		add_action( 'before_woocommerce_init', array( $this, 'declare_wc_support' ) );
 		add_action( 'plugins_loaded', array( $this, 'init' ) );
-		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_scripts' ) );
 	}
 
 	/**
@@ -64,9 +62,57 @@ class Loader {
 	 * Define plugin constants.
 	 */
 	private function define_constants(): void {
-		define( 'SSCFW_PLUGIN_VERSION', '1.0.0' );
-		define( 'SSCFW_PLUGIN_PATH', plugin_dir_path( __FILE__ ) );
-		define( 'SSCFW_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
+		if ( ! defined( 'SSCFW_PLUGIN_VERSION' ) ) {
+			define( 'SSCFW_PLUGIN_VERSION', '1.0.0' );
+		}
+		if ( ! defined( 'SSCFW_PLUGIN_PATH' ) ) {
+			define( 'SSCFW_PLUGIN_PATH', plugin_dir_path( __FILE__ ) );
+		}
+		if ( ! defined( 'SSCFW_PLUGIN_URL' ) ) {
+			define( 'SSCFW_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
+		}
+	}
+
+	/**
+	 * Retrieve the minimum required WooCommerce version from the plugin header.
+	 *
+	 * @return string Minimum WooCommerce version, or empty string if unset.
+	 */
+	private function get_min_wc_version(): string {
+		static $min_wc_version = null;
+		if ( null !== $min_wc_version ) {
+			return $min_wc_version;
+		}
+
+		if ( ! function_exists( 'get_file_data' ) ) {
+			require_once ABSPATH . 'wp-includes/functions.php';
+		}
+
+		$headers        = get_file_data( __FILE__, array( 'wc_requires' => 'WC requires at least' ) );
+		$min_wc_version = trim( (string) ( $headers['wc_requires'] ?? '' ) );
+
+		return $min_wc_version;
+	}
+
+	/**
+	 * Display an admin notice when the active WooCommerce version is below the required minimum.
+	 */
+	public function render_wc_version_notice(): void {
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+
+		$min_wc_version = $this->get_min_wc_version();
+		$message        = sprintf(
+			/* translators: %s: Minimum required WooCommerce version. */
+			__( 'StoreStack Checkout for WooCommerce requires WooCommerce %s or higher to run.', 'storestack-checkout-for-woocommerce' ),
+			$min_wc_version
+		);
+		?>
+		<div class="notice notice-error">
+			<p><?php echo esc_html( $message ); ?></p>
+		</div>
+		<?php
 	}
 
 	/**
@@ -74,6 +120,8 @@ class Loader {
 	 */
 	private function load_classes(): void {
 		$includes_dir = SSCFW_PLUGIN_PATH . 'includes/';
+
+		require_once $includes_dir . 'class-helpers.php';
 
 		require_once $includes_dir . 'class-settings.php';
 		new Settings();
@@ -92,6 +140,16 @@ class Loader {
 	 * Initialize plugin classes and update the stored plugin version.
 	 */
 	public function init(): void {
+		if ( ! class_exists( 'WooCommerce' ) ) {
+			return;
+		}
+
+		$min_wc_version = $this->get_min_wc_version();
+		if ( '' !== $min_wc_version && ( ! defined( 'WC_VERSION' ) || version_compare( \WC_VERSION, $min_wc_version, '<' ) ) ) {
+			add_action( 'admin_notices', array( $this, 'render_wc_version_notice' ) );
+			return;
+		}
+
 		$this->define_constants();
 		$this->load_classes();
 
@@ -103,34 +161,15 @@ class Loader {
 	}
 
 	/**
-	 * Enqueue plugin-specific administration assets.
-	 *
-	 * @param string $hook The current admin page hook.
-	 */
-	public function enqueue_admin_scripts( string $hook = '' ): void {
-		if ( ! is_admin() || wp_doing_ajax() || 'woocommerce_page_storestack-checkout' !== $hook ) {
-			return;
-		}
-
-		$style_deps  = array( 'wp-color-picker' );
-		$script_deps = array( 'jquery', 'wp-color-picker' );
-
-		wp_enqueue_style( 'wp-color-picker' );
-		wp_enqueue_script( 'wp-color-picker' );
-		wp_enqueue_style( 'storestack-checkout-for-woocommerce-admin', SSCFW_PLUGIN_URL . 'assets/css/admin.css', $style_deps, SSCFW_PLUGIN_VERSION );
-		wp_enqueue_script( 'storestack-checkout-for-woocommerce-admin', SSCFW_PLUGIN_URL . 'assets/js/admin.js', $script_deps, SSCFW_PLUGIN_VERSION, true );
-	}
-
-	/**
-	 * Declare compatibility with WooCommerce custom order tables.
+	 * Declare compatibility with WooCommerce features.
 	 */
 	public function declare_wc_support(): void {
 		if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
 			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', __FILE__, true );
 		}
 	}
 }
-
 
 /**
  * Run the plugin.

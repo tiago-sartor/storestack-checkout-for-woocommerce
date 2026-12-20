@@ -34,13 +34,32 @@ class Settings {
 	public const SETTINGS_KEY = 'sscfw_settings';
 
 	/**
+	 * Per-request memoized settings array.
+	 *
+	 * @var array<string, string>|null
+	 */
+	private static ?array $cached_settings = null;
+
+	/**
 	 * Initialize settings hooks.
 	 */
 	public function __construct() {
 		add_action( 'admin_menu', array( $this, 'register_admin_menu' ) );
 		add_action( 'admin_post_sscfw_save_settings', array( $this, 'handle_save_settings' ) );
-		add_action( 'admin_post_sscfw_reset_settings', array( $this, 'handle_reset_settings' ) );
+		add_action( 'wp_ajax_sscfw_enable_wc_feature', array( $this, 'handle_enable_wc_feature' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
+
+		// Invalidate static cache whenever the settings option changes.
+		add_action( 'add_option_' . self::SETTINGS_KEY, array( self::class, 'clear_settings_cache' ), 10, 0 );
+		add_action( 'update_option_' . self::SETTINGS_KEY, array( self::class, 'clear_settings_cache' ), 10, 0 );
+		add_action( 'delete_option_' . self::SETTINGS_KEY, array( self::class, 'clear_settings_cache' ), 10, 0 );
+	}
+
+	/**
+	 * Clear the per-request memoized settings cache.
+	 */
+	public static function clear_settings_cache(): void {
+		self::$cached_settings = null;
 	}
 
 	/**
@@ -63,13 +82,34 @@ class Settings {
 	 * @param string $hook Page hook suffix.
 	 */
 	public function enqueue_admin_assets( string $hook ): void {
-		if ( 'woocommerce_page_' . self::MENU_SLUG !== $hook ) {
+		if ( ! is_admin() || wp_doing_ajax() || 'woocommerce_page_' . self::MENU_SLUG !== $hook ) {
 			return;
 		}
+
+		$style_deps  = array( 'wp-color-picker' );
+		$script_deps = array( 'jquery', 'wp-color-picker' );
 
 		wp_enqueue_media();
 		wp_enqueue_style( 'wp-color-picker' );
 		wp_enqueue_script( 'wp-color-picker' );
+		wp_enqueue_style( 'storestack-checkout-for-woocommerce-admin', SSCFW_PLUGIN_URL . 'assets/css/admin.css', $style_deps, SSCFW_PLUGIN_VERSION );
+		wp_enqueue_script( 'storestack-checkout-for-woocommerce-admin', SSCFW_PLUGIN_URL . 'assets/js/admin.js', $script_deps, SSCFW_PLUGIN_VERSION, true );
+		wp_localize_script(
+			'storestack-checkout-for-woocommerce-admin',
+			'storeStackCheckoutAdmin',
+			array(
+				'ajaxUrl'              => admin_url( 'admin-ajax.php' ),
+				'enableWcFeatureNonce' => wp_create_nonce( 'sscfw_enable_wc_feature_action' ),
+				'i18n'                 => array(
+					'mediaTitle'   => __( 'Select or Upload Logo', 'storestack-checkout-for-woocommerce' ),
+					'mediaButton'  => __( 'Use this logo', 'storestack-checkout-for-woocommerce' ),
+					'resetConfirm' => __( 'Are you sure you want to reset all StoreStack Checkout settings to their defaults? Custom CSS will be preserved.', 'storestack-checkout-for-woocommerce' ),
+					'saving'       => __( 'Saving...', 'storestack-checkout-for-woocommerce' ),
+					'enabling'     => __( 'Enabling...', 'storestack-checkout-for-woocommerce' ),
+					'enableError'  => __( 'Could not update WooCommerce settings. Please try again.', 'storestack-checkout-for-woocommerce' ),
+				),
+			)
+		);
 	}
 
 	/**
@@ -77,7 +117,7 @@ class Settings {
 	 *
 	 * @return array<string, string>
 	 */
-	public function get_default_settings(): array {
+	public static function get_default_settings(): array {
 		return array(
 			// General.
 			'checkout_enabled'          => 'yes',
@@ -123,8 +163,12 @@ class Settings {
 	 *
 	 * @return array<string, string>
 	 */
-	public function get_settings(): array {
-		$defaults        = $this->get_default_settings();
+	public static function get_stored_settings(): array {
+		if ( null !== self::$cached_settings ) {
+			return self::$cached_settings;
+		}
+
+		$defaults        = self::get_default_settings();
 		$stored_settings = get_option( self::SETTINGS_KEY, array() );
 
 		if ( ! is_array( $stored_settings ) ) {
@@ -133,7 +177,7 @@ class Settings {
 
 		$settings = array();
 		foreach ( $defaults as $key => $default_value ) {
-			if ( isset( $stored_settings[ $key ] ) && '' !== $stored_settings[ $key ] ) {
+			if ( isset( $stored_settings[ $key ] ) && is_scalar( $stored_settings[ $key ] ) && '' !== trim( (string) $stored_settings[ $key ] ) ) {
 				$settings[ $key ] = (string) $stored_settings[ $key ];
 			} else {
 				$settings[ $key ] = $default_value;
@@ -147,7 +191,11 @@ class Settings {
 		 *
 		 * @param array<string, string> $settings Merged settings array.
 		 */
-		return apply_filters( 'storestack_checkout_all_settings', $settings );
+		$filtered_settings = apply_filters( 'storestack_checkout_settings', $settings );
+		/* @phpstan-ignore function.alreadyNarrowedType */
+		self::$cached_settings = is_array( $filtered_settings ) ? $filtered_settings : $settings;
+
+		return self::$cached_settings;
 	}
 
 	/**
@@ -215,7 +263,9 @@ class Settings {
 
 		check_admin_referer( 'sscfw_save_settings_action', 'sscfw_settings_nonce' );
 
-		$active_tab = isset( $_POST['active_tab'] ) ? sanitize_key( (string) $_POST['active_tab'] ) : 'general';
+		$active_tab = isset( $_POST['active_tab'] ) && is_string( $_POST['active_tab'] )
+			? sanitize_key( wp_unslash( $_POST['active_tab'] ) )
+			: 'general';
 		$tabs       = $this->get_tabs();
 		if ( ! isset( $tabs[ $active_tab ] ) ) {
 			$active_tab = 'general';
@@ -239,15 +289,16 @@ class Settings {
 			exit;
 		}
 
-		$existing = $this->get_settings();
-		$raw      = isset( $_POST['sscfw_settings'] ) && is_array( $_POST['sscfw_settings'] ) ? $_POST['sscfw_settings'] : array();
+		$defaults = self::get_default_settings();
+		$existing = self::get_stored_settings();
+		$raw      = isset( $_POST[ self::SETTINGS_KEY ] ) && is_array( $_POST[ self::SETTINGS_KEY ] ) ? wp_unslash( $_POST[ self::SETTINGS_KEY ] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitization is handled below.
 
 		$sanitized = array();
 
 		// General fields.
 		$sanitized['checkout_enabled']    = isset( $raw['checkout_enabled'] ) && 'yes' === $raw['checkout_enabled'] ? 'yes' : 'no';
 		$sanitized['thankyou_enabled']    = isset( $raw['thankyou_enabled'] ) && 'yes' === $raw['thankyou_enabled'] ? 'yes' : 'no';
-		$sanitized['header_logo']         = ( isset( $raw['header_logo'] ) && absint( $raw['header_logo'] ) > 0 ) ? absint( $raw['header_logo'] ) : '';
+		$sanitized['header_logo']         = ( isset( $raw['header_logo'] ) && absint( $raw['header_logo'] ) > 0 ) ? (string) absint( $raw['header_logo'] ) : '';
 		$sanitized['header_title']        = isset( $raw['header_title'] ) ? sanitize_text_field( (string) $raw['header_title'] ) : $existing['header_title'];
 		$sanitized['checkout_badge_text'] = isset( $raw['checkout_badge_text'] ) ? sanitize_text_field( (string) $raw['checkout_badge_text'] ) : $existing['checkout_badge_text'];
 		$sanitized['footer_text']         = isset( $raw['footer_text'] ) ? wp_kses_post( (string) $raw['footer_text'] ) : $existing['footer_text'];
@@ -266,27 +317,20 @@ class Settings {
 			'footer_text_color',
 		);
 		foreach ( $color_keys as $ck ) {
-			if ( isset( $raw[ $ck ] ) && '' !== trim( (string) $raw[ $ck ] ) ) {
-				$val              = sanitize_hex_color( (string) $raw[ $ck ] );
-				$sanitized[ $ck ] = $val ? $val : $existing[ $ck ];
-			} else {
-				$sanitized[ $ck ] = $existing[ $ck ];
-			}
+			$candidate        = isset( $raw[ $ck ] ) ? (string) $raw[ $ck ] : (string) $existing[ $ck ];
+			$sanitized[ $ck ] = Helpers::sanitize_color( $candidate, $defaults[ $ck ] );
 		}
 
 		// Radii.
 		$dimension_keys = array( 'button_radius', 'input_radius' );
 		foreach ( $dimension_keys as $dk ) {
-			if ( isset( $raw[ $dk ] ) && '' !== trim( (string) $raw[ $dk ] ) ) {
-				$sanitized[ $dk ] = sanitize_text_field( (string) $raw[ $dk ] );
-			} else {
-				$sanitized[ $dk ] = $existing[ $dk ];
-			}
+			$candidate        = isset( $raw[ $dk ] ) ? (string) $raw[ $dk ] : (string) $existing[ $dk ];
+			$sanitized[ $dk ] = Helpers::sanitize_dimension( $candidate, $defaults[ $dk ] );
 		}
 
-		// Custom CSS.
-		if ( isset( $raw['custom_css'] ) ) {
-			$sanitized['custom_css'] = wp_strip_all_tags( (string) $raw['custom_css'] );
+		// Custom CSS (only for users with 'edit_css' capability).
+		if ( isset( $raw['custom_css'] ) && current_user_can( 'edit_css' ) ) {
+			$sanitized['custom_css'] = Helpers::sanitize_custom_css( (string) $raw['custom_css'] );
 		} else {
 			$sanitized['custom_css'] = $existing['custom_css'];
 		}
@@ -300,9 +344,9 @@ class Settings {
 
 		// Thank You page fields.
 		$sanitized['thankyou_title']            = isset( $raw['thankyou_title'] ) ? sanitize_text_field( (string) $raw['thankyou_title'] ) : $existing['thankyou_title'];
-		$sanitized['thankyou_message']          = isset( $raw['thankyou_message'] ) ? sanitize_textarea_field( (string) $raw['thankyou_message'] ) : $existing['thankyou_message'];
+		$sanitized['thankyou_message']          = isset( $raw['thankyou_message'] ) ? wp_kses_post( (string) $raw['thankyou_message'] ) : $existing['thankyou_message'];
 		$sanitized['enable_thankyou_message']   = isset( $raw['enable_thankyou_message'] ) && 'yes' === $raw['enable_thankyou_message'] ? 'yes' : 'no';
-		$sanitized['order_info_message']        = isset( $raw['order_info_message'] ) ? sanitize_textarea_field( (string) $raw['order_info_message'] ) : $existing['order_info_message'];
+		$sanitized['order_info_message']        = isset( $raw['order_info_message'] ) ? wp_kses_post( (string) $raw['order_info_message'] ) : $existing['order_info_message'];
 		$sanitized['enable_order_info_message'] = isset( $raw['enable_order_info_message'] ) && 'yes' === $raw['enable_order_info_message'] ? 'yes' : 'no';
 
 		// Merge with existing for any keys.
@@ -319,6 +363,7 @@ class Settings {
 		$final = apply_filters( 'storestack_checkout_pre_save_settings', $final, $raw );
 
 		update_option( self::SETTINGS_KEY, $final );
+		self::clear_settings_cache();
 
 		/**
 		 * Fires after settings have been updated.
@@ -343,28 +388,61 @@ class Settings {
 	}
 
 	/**
-	 * Handle reset settings action.
+	 * Handle AJAX request to enable a required WooCommerce feature setting.
 	 */
-	public function handle_reset_settings(): void {
+	public function handle_enable_wc_feature(): void {
+		check_ajax_referer( 'sscfw_enable_wc_feature_action', 'nonce' );
+
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'You do not have permission to modify these settings.', 'storestack-checkout-for-woocommerce' ) );
+			wp_send_json_error(
+				array(
+					'message' => __( 'You do not have permission to modify these settings.', 'storestack-checkout-for-woocommerce' ),
+				),
+				403
+			);
 		}
 
-		check_admin_referer( 'sscfw_save_settings_action', 'sscfw_settings_nonce' );
+		$feature = isset( $_POST['feature'] ) && is_string( $_POST['feature'] )
+			? sanitize_key( wp_unslash( $_POST['feature'] ) )
+			: '';
 
-		$this->reset_settings_to_defaults();
+		$feature_map = array(
+			'coupons'     => array(
+				'option'  => 'woocommerce_enable_coupons',
+				'message' => __( 'Coupons have been enabled in WooCommerce settings.', 'storestack-checkout-for-woocommerce' ),
+			),
+			'order_notes' => array(
+				'option'  => 'woocommerce_enable_order_comments',
+				'message' => __( 'Order notes have been enabled in WooCommerce settings.', 'storestack-checkout-for-woocommerce' ),
+			),
+		);
 
-		wp_safe_redirect(
-			add_query_arg(
+		if ( ! isset( $feature_map[ $feature ] ) ) {
+			wp_send_json_error(
 				array(
-					'page'   => self::MENU_SLUG,
-					'tab'    => 'general',
-					'status' => 'reset',
+					'message' => __( 'Invalid WooCommerce setting requested.', 'storestack-checkout-for-woocommerce' ),
 				),
-				admin_url( 'admin.php' )
+				400
+			);
+		}
+
+		$option_name = $feature_map[ $feature ]['option'];
+		update_option( $option_name, 'yes' );
+
+		if ( 'yes' !== get_option( $option_name ) ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'Could not update WooCommerce settings. Please try again.', 'storestack-checkout-for-woocommerce' ),
+				),
+				500
+			);
+		}
+
+		wp_send_json_success(
+			array(
+				'message' => $feature_map[ $feature ]['message'],
 			)
 		);
-		exit;
 	}
 
 	/**
@@ -372,7 +450,10 @@ class Settings {
 	 */
 	private function reset_settings_to_defaults(): void {
 		$existing = get_option( self::SETTINGS_KEY, array() );
-		$defaults = $this->get_default_settings();
+		if ( ! is_array( $existing ) ) {
+			$existing = array();
+		}
+		$defaults = self::get_default_settings();
 
 		/**
 		 * Filter the list of setting keys preserved when resetting settings.
@@ -393,15 +474,14 @@ class Settings {
 			$existing
 		);
 
-		if ( is_array( $existing ) && is_array( $preserved_keys ) ) {
-			foreach ( $preserved_keys as $key ) {
-				if ( isset( $existing[ $key ] ) ) {
-					$defaults[ $key ] = $existing[ $key ];
-				}
+		foreach ( $preserved_keys as $key ) {
+			if ( isset( $existing[ $key ] ) ) {
+				$defaults[ $key ] = $existing[ $key ];
 			}
 		}
 
-		update_option( self::SETTINGS_KEY, $defaults );
+		update_option( self::SETTINGS_KEY, $defaults, false );
+		self::clear_settings_cache();
 	}
 
 	/**
@@ -412,15 +492,15 @@ class Settings {
 			return;
 		}
 
-		$settings   = $this->get_settings();
+		$settings   = self::get_stored_settings();
 		$tabs       = $this->get_tabs();
-		$active_tab = isset( $_GET['tab'] ) ? sanitize_key( (string) $_GET['tab'] ) : 'general';
+		$active_tab = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 		if ( ! isset( $tabs[ $active_tab ] ) ) {
 			$active_tab = 'general';
 		}
 
-		$status = isset( $_GET['status'] ) ? sanitize_key( (string) $_GET['status'] ) : '';
+		$status = isset( $_GET['status'] ) && is_string( $_GET['status'] ) ? sanitize_key( wp_unslash( $_GET['status'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 		$checkout_url = function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : home_url();
 		?>
@@ -437,10 +517,6 @@ class Settings {
 						<div class="sscfw-header-title-row">
 							<h1 class="sscfw-header-title"><?php esc_html_e( 'StoreStack Checkout', 'storestack-checkout-for-woocommerce' ); ?></h1>
 							<span class="sscfw-version-badge"><?php echo esc_html( 'v' . SSCFW_PLUGIN_VERSION ); ?></span>
-							<span class="sscfw-status-pill">
-								<span class="sscfw-status-dot"></span>
-								<?php esc_html_e( 'Active', 'storestack-checkout-for-woocommerce' ); ?>
-							</span>
 						</div>
 						<p class="sscfw-header-desc"><?php esc_html_e( 'Modern, streamlined checkout and order confirmation experience for WooCommerce.', 'storestack-checkout-for-woocommerce' ); ?></p>
 					</div>
@@ -637,12 +713,11 @@ class Settings {
 					<div class="sscfw-field-control-col">
 						<?php
 						$logo_id  = ! empty( $settings['header_logo'] ) ? absint( $settings['header_logo'] ) : 0;
-						$logo_url = $logo_id ? wp_get_attachment_image_url( $logo_id, 'full' ) : false;
-						$has_logo = ( ! empty( $logo_id ) && ! empty( $logo_url ) );
+						$logo_url = 0 < $logo_id ? wp_get_attachment_image_url( $logo_id, 'full' ) : '';
 						?>
 						<div class="sscfw-media-upload-wrap">
 							<!-- Upload Button (shown only when no logo id is stored) -->
-							<button type="button" class="sscfw-btn sscfw-btn-secondary sscfw-upload-media-btn" data-target="sscfw_header_logo" <?php echo $has_logo ? 'style="display:none;"' : ''; ?>>
+							<button type="button" class="sscfw-btn sscfw-btn-secondary sscfw-upload-media-btn" data-target="sscfw_header_logo" <?php echo $logo_url ? 'style="display:none;"' : ''; ?>>
 								<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 									<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
 									<polyline points="17 8 12 3 7 8"></polyline>
@@ -652,9 +727,9 @@ class Settings {
 							</button>
 
 							<!-- Logo Preview with Absolute Positioned Edit & Remove Icons -->
-							<div class="sscfw-logo-preview-card" <?php echo ! $has_logo ? 'style="display:none;"' : ''; ?>>
+							<div class="sscfw-logo-preview-card" <?php echo $logo_url ? '' : 'style="display:none;"'; ?>>
 								<div class="sscfw-logo-preview-img-wrap">
-									<img class="sscfw-logo-preview-img" data-target="sscfw_header_logo" src="<?php echo esc_url( $has_logo && $logo_url ? $logo_url : '' ); ?>" alt="<?php esc_attr_e( 'Header Logo Preview', 'storestack-checkout-for-woocommerce' ); ?>" />
+									<img class="sscfw-logo-preview-img" data-target="sscfw_header_logo" src="<?php echo esc_url( (string) $logo_url ); ?>" alt="<?php esc_attr_e( 'Header Logo Preview', 'storestack-checkout-for-woocommerce' ); ?>" />
 								</div>                                
 								<div class="sscfw-logo-action-overlay">
 									<button type="button" class="sscfw-media-action-btn sscfw-media-edit-btn" data-target="sscfw_header_logo" title="<?php esc_attr_e( 'Change Logo', 'storestack-checkout-for-woocommerce' ); ?>" aria-label="<?php esc_attr_e( 'Change Logo', 'storestack-checkout-for-woocommerce' ); ?>">
@@ -671,7 +746,7 @@ class Settings {
 								</div>
 							</div>
 
-							<input type="hidden" id="sscfw_header_logo" name="sscfw_settings[header_logo]" value="<?php echo $has_logo ? esc_attr( (string) $logo_id ) : ''; ?>">
+							<input type="hidden" id="sscfw_header_logo" name="sscfw_settings[header_logo]" value="<?php echo $logo_url ? esc_attr( (string) $logo_id ) : ''; ?>">
 						</div>
 					</div>
 				</div>
@@ -738,7 +813,7 @@ class Settings {
 	 * @param array<string, string> $settings Current settings.
 	 */
 	private function render_tab_design( array $settings ): void {
-		$defaults = $this->get_default_settings();
+		$defaults = self::get_default_settings();
 		?>
 		<!-- Primary Colors Card -->
 		<div class="sscfw-card">
@@ -903,6 +978,11 @@ class Settings {
 	 * @param array<string, string> $settings Current settings.
 	 */
 	private function render_tab_checkout( array $settings ): void {
+		$wc_coupons_option_enabled     = 'yes' === get_option( 'woocommerce_enable_coupons', 'no' );
+		$wc_coupons_enabled            = function_exists( 'wc_coupons_enabled' ) ? wc_coupons_enabled() : $wc_coupons_option_enabled;
+		$wc_order_notes_option_enabled = 'yes' === get_option( 'woocommerce_enable_order_comments', 'yes' );
+		$wc_order_notes_enabled        = (bool) apply_filters( 'woocommerce_enable_order_notes_field', $wc_order_notes_option_enabled ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WooCommerce hook.
+		$wc_terms_enabled              = function_exists( 'wc_terms_and_conditions_checkbox_enabled' ) && wc_terms_and_conditions_checkbox_enabled();
 		?>
 		<div class="sscfw-card">
 			<div class="sscfw-card-header">
@@ -913,38 +993,130 @@ class Settings {
 			</div>
 			<div class="sscfw-card-body">
 				<!-- Coupons Section -->
-				<div class="sscfw-field-row">
-					<div class="sscfw-field-label-col">
-						<label for="sscfw_enable_coupons" class="sscfw-label"><?php esc_html_e( 'Enable Coupons', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php esc_html_e( 'Allow customers to apply discount promo codes inside the order summary sidebar.', 'storestack-checkout-for-woocommerce' ); ?></p>
+				<div class="sscfw-toggle-field">
+					<div class="sscfw-toggle-field-header">
+						<div class="sscfw-field-label-col">
+							<label for="sscfw_enable_coupons" class="sscfw-label"><?php esc_html_e( 'Enable Coupons', 'storestack-checkout-for-woocommerce' ); ?></label>
+							<p class="sscfw-desc"><?php esc_html_e( 'Allow customers to apply discount promo codes inside the order summary sidebar.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						</div>
+						<div class="sscfw-field-control-col">
+							<label class="sscfw-switch">
+								<input
+									type="checkbox"
+									id="sscfw_enable_coupons"
+									name="sscfw_settings[enable_coupons]"
+									value="yes"
+									<?php echo ! $wc_coupons_enabled ? 'class="sscfw-toggle-switch" data-target="#sscfw_wc_coupons_warning"' : ''; ?>
+									<?php checked( $settings['enable_coupons'], 'yes' ); ?>>
+								<span class="sscfw-slider"></span>
+							</label>
+						</div>
 					</div>
-					<div class="sscfw-field-control-col">
-						<label class="sscfw-switch">
-							<input type="checkbox" id="sscfw_enable_coupons" name="sscfw_settings[enable_coupons]" value="yes" <?php checked( $settings['enable_coupons'], 'yes' ); ?>>
-							<span class="sscfw-slider"></span>
-						</label>
-					</div>
+					<?php if ( ! $wc_coupons_enabled ) : ?>
+						<div
+							id="sscfw_wc_coupons_warning"
+							class="sscfw-inline-warning sscfw-toggleable-field"
+							role="alert"
+							<?php echo 'yes' === $settings['enable_coupons'] ? '' : 'style="display: none;"'; ?>>
+							<div class="sscfw-inline-warning-icon" aria-hidden="true">
+								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+									<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+								</svg>
+							</div>
+							<div class="sscfw-inline-warning-body">
+								<p class="sscfw-inline-warning-text">
+									<?php if ( ! $wc_coupons_option_enabled ) : ?>
+										<?php esc_html_e( 'Coupons are currently disabled in WooCommerce settings, so the coupon field will not appear at checkout. Click the button to enable coupons in WooCommerce.', 'storestack-checkout-for-woocommerce' ); ?>
+									<?php else : ?>
+										<?php esc_html_e( 'Coupons are currently disabled by a filter (woocommerce_coupons_enabled), so the coupon field will not appear at checkout.', 'storestack-checkout-for-woocommerce' ); ?>
+									<?php endif; ?>
+								</p>
+								<p class="sscfw-inline-warning-error" style="display: none;"></p>
+							</div>
+							<?php if ( ! $wc_coupons_option_enabled ) : ?>
+								<div class="sscfw-inline-warning-actions">
+									<button
+										type="button"
+										class="sscfw-btn sscfw-btn-warning sscfw-enable-wc-feature-btn"
+										data-feature="coupons">
+										<span><?php esc_html_e( 'Enable in WooCommerce', 'storestack-checkout-for-woocommerce' ); ?></span>
+									</button>
+								</div>
+							<?php endif; ?>
+						</div>
+					<?php endif; ?>
 				</div>
 
 				<!-- Order Notes -->
-				<div class="sscfw-field-row">
-					<div class="sscfw-field-label-col">
-						<label for="sscfw_enable_order_notes" class="sscfw-label"><?php esc_html_e( 'Enable Order Notes', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php esc_html_e( 'Allow buyers to add optional delivery instructions or special order notes.', 'storestack-checkout-for-woocommerce' ); ?></p>
+				<div class="sscfw-toggle-field">
+					<div class="sscfw-toggle-field-header">
+						<div class="sscfw-field-label-col">
+							<label for="sscfw_enable_order_notes" class="sscfw-label"><?php esc_html_e( 'Enable Order Notes', 'storestack-checkout-for-woocommerce' ); ?></label>
+							<p class="sscfw-desc"><?php esc_html_e( 'Allow buyers to add optional delivery instructions or special order notes.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						</div>
+						<div class="sscfw-field-control-col">
+							<label class="sscfw-switch">
+								<input
+									type="checkbox"
+									id="sscfw_enable_order_notes"
+									name="sscfw_settings[enable_order_notes]"
+									value="yes"
+									<?php echo ! $wc_order_notes_enabled ? 'class="sscfw-toggle-switch" data-target="#sscfw_wc_order_notes_warning"' : ''; ?>
+									<?php checked( $settings['enable_order_notes'], 'yes' ); ?>>
+								<span class="sscfw-slider"></span>
+							</label>
+						</div>
 					</div>
-					<div class="sscfw-field-control-col">
-						<label class="sscfw-switch">
-							<input type="checkbox" id="sscfw_enable_order_notes" name="sscfw_settings[enable_order_notes]" value="yes" <?php checked( $settings['enable_order_notes'], 'yes' ); ?>>
-							<span class="sscfw-slider"></span>
-						</label>
-					</div>
+					<?php if ( ! $wc_order_notes_enabled ) : ?>
+						<div
+							id="sscfw_wc_order_notes_warning"
+							class="sscfw-inline-warning sscfw-toggleable-field"
+							role="alert"
+							<?php echo 'yes' === $settings['enable_order_notes'] ? '' : 'style="display: none;"'; ?>>
+							<div class="sscfw-inline-warning-icon" aria-hidden="true">
+								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+									<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+								</svg>
+							</div>
+							<div class="sscfw-inline-warning-body">
+								<p class="sscfw-inline-warning-text">
+									<?php if ( ! $wc_order_notes_option_enabled ) : ?>
+										<?php esc_html_e( 'Order notes are currently disabled in WooCommerce settings, so the order notes field will not appear at checkout. Click the button to enable order notes in WooCommerce.', 'storestack-checkout-for-woocommerce' ); ?>
+									<?php else : ?>
+										<?php esc_html_e( 'Order notes are currently disabled by a filter (woocommerce_enable_order_notes_field), so the order notes field will not appear at checkout.', 'storestack-checkout-for-woocommerce' ); ?>
+									<?php endif; ?>
+								</p>
+								<p class="sscfw-inline-warning-error" style="display: none;"></p>
+							</div>
+							<?php if ( ! $wc_order_notes_option_enabled ) : ?>
+								<div class="sscfw-inline-warning-actions">
+									<button
+										type="button"
+										class="sscfw-btn sscfw-btn-warning sscfw-enable-wc-feature-btn"
+										data-feature="order_notes">
+										<span><?php esc_html_e( 'Enable in WooCommerce', 'storestack-checkout-for-woocommerce' ); ?></span>
+									</button>
+								</div>
+							<?php endif; ?>
+						</div>
+					<?php endif; ?>
 				</div>
 
 				<!-- Privacy Policy Message -->
 				<div class="sscfw-field-row">
 					<div class="sscfw-field-label-col">
 						<label for="sscfw_enable_privacy_policy" class="sscfw-label"><?php esc_html_e( 'Show Privacy Policy Message', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo wp_kses_post( __( 'Display the privacy policy disclaimer to the customers. You can edit it in WooCommerce → Settings → Accounts & Privacy (or <a href="/wp-admin/admin.php?page=wc-settings&tab=account">click here</a>).', 'storestack-checkout-for-woocommerce' ) ); ?></p>
+						<p class="sscfw-desc">
+							<?php
+							echo wp_kses_post(
+								sprintf(
+									/* translators: %1$s: URL to the WooCommerce Accounts & Privacy settings page. */
+									__( 'Display the privacy policy disclaimer to the customers. You can edit it in WooCommerce → Settings → Accounts & Privacy (or <a href="%1$s">click here</a>).', 'storestack-checkout-for-woocommerce' ),
+									esc_url( admin_url( 'admin.php?page=wc-settings&tab=account' ) )
+								)
+							);
+							?>
+						</p>
 					</div>
 					<div class="sscfw-field-control-col">
 						<label class="sscfw-switch">
@@ -955,17 +1127,44 @@ class Settings {
 				</div>
 
 				<!-- Terms and Conditions Checkbox -->
-				<div class="sscfw-field-row">
-					<div class="sscfw-field-label-col">
-						<label for="sscfw_enable_terms_conditions" class="sscfw-label"><?php esc_html_e( 'Show Terms and Conditions Checkbox', 'storestack-checkout-for-woocommerce' ); ?></label>
-						<p class="sscfw-desc"><?php echo wp_kses_post( __( 'Customers will be required to accept the terms and conditions before completing their purchase. You must create and assign a "Terms and Conditions" page in WooCommerce → Settings → Advanced (or <a href="/wp-admin/admin.php?page=wc-settings&tab=advanced">click here</a>).', 'storestack-checkout-for-woocommerce' ) ); ?></p>
+				<div class="sscfw-toggle-field">
+					<div class="sscfw-toggle-field-header">
+						<div class="sscfw-field-label-col">
+							<label for="sscfw_enable_terms_conditions" class="sscfw-label"><?php esc_html_e( 'Show Terms and Conditions Checkbox', 'storestack-checkout-for-woocommerce' ); ?></label>
+							<p class="sscfw-desc"><?php esc_html_e( 'Customers will be required to accept the terms and conditions before completing their purchase.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						</div>
+						<div class="sscfw-field-control-col">
+							<label class="sscfw-switch">
+								<input type="checkbox" id="sscfw_enable_terms_conditions" name="sscfw_settings[enable_terms_conditions]" value="yes" class="sscfw-toggle-switch" data-target="#sscfw_terms_is_checked_default, #sscfw_wc_terms_warning" <?php checked( $settings['enable_terms_conditions'], 'yes' ); ?>>
+								<span class="sscfw-slider"></span>
+							</label>
+						</div>
 					</div>
-					<div class="sscfw-field-control-col">
-						<label class="sscfw-switch">
-							<input type="checkbox" id="sscfw_enable_terms_conditions" name="sscfw_settings[enable_terms_conditions]" value="yes" class="sscfw-toggle-switch" data-target="#sscfw_terms_is_checked_default" <?php checked( $settings['enable_terms_conditions'], 'yes' ); ?>>
-							<span class="sscfw-slider"></span>
-						</label>
-					</div>
+					<?php if ( ! $wc_terms_enabled ) : ?>
+						<div
+							id="sscfw_wc_terms_warning"
+							class="sscfw-inline-warning sscfw-toggleable-field"
+							role="alert"
+							<?php echo 'yes' === $settings['enable_terms_conditions'] ? '' : 'style="display: none;"'; ?>>
+							<div class="sscfw-inline-warning-icon" aria-hidden="true">
+								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+									<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+								</svg>
+							</div>
+							<div class="sscfw-inline-warning-body">
+								<p class="sscfw-inline-warning-text">
+									<?php esc_html_e( 'No Terms and Conditions page is assigned in WooCommerce settings, so the terms checkbox will not appear at checkout. Assign a page in WooCommerce → Settings → Advanced.', 'storestack-checkout-for-woocommerce' ); ?>
+								</p>
+							</div>
+							<div class="sscfw-inline-warning-actions">
+								<a
+									href="<?php echo esc_url( admin_url( 'admin.php?page=wc-settings&tab=advanced' ) ); ?>"
+									class="sscfw-btn sscfw-btn-warning">
+									<span><?php esc_html_e( 'Configure in WooCommerce', 'storestack-checkout-for-woocommerce' ); ?></span>
+								</a>
+							</div>
+						</div>
+					<?php endif; ?>
 				</div>
 
 				<!-- Check Terms and Conditions by Default -->
@@ -1070,11 +1269,213 @@ class Settings {
 	}
 
 	/**
+	 * Get grouped CSS selectors and contextual hints for the Custom CSS quick reference.
+	 *
+	 * @return array<int, array{
+	 *     title: string,
+	 *     selectors: array<int, array{
+	 *         selector: string,
+	 *         description: string,
+	 *         related?: array<int, string>
+	 *     }>
+	 * }>
+	 */
+	private function get_css_selector_reference(): array {
+		return array(
+			array(
+				'title'     => __( 'Layout, Header & Footer', 'storestack-checkout-for-woocommerce' ),
+				'selectors' => array(
+					array(
+						'selector'    => '.storestack-checkout-header',
+						'description' => __( 'Top header bar rendered across checkout, pay-for-order, and thank-you screens.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'selector'    => '.storestack-checkout-logo',
+						'description' => __( 'Brand logo link (or fallback site title) on the left side of the header. Target nested img to resize the logo.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.storestack-checkout-logo img' ),
+					),
+					array(
+						'selector'    => '.storestack-checkout-badge',
+						'description' => __( 'Security badge icon and label on the right side of the header.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'selector'    => '.storestack-checkout-layout',
+						'description' => __( 'Main two-column split grid wrapping the customer form column and order summary sidebar.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'selector'    => '.storestack-checkout-form-column',
+						'description' => __( 'Left column containing customer details, payment methods, and footer on checkout and pay-for-order screens.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'selector'    => '.storestack-checkout-summary-column',
+						'description' => __( 'Right sidebar column (top collapsible section on mobile) holding the order summary.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'selector'    => '.storestack-checkout-footer',
+						'description' => __( 'Footer section containing legal links (Terms, Privacy Policy) and custom copyright text.', 'storestack-checkout-for-woocommerce' ),
+					),
+				),
+			),
+			array(
+				'title'     => __( 'Customer Form & Fields', 'storestack-checkout-for-woocommerce' ),
+				'selectors' => array(
+					array(
+						'selector'    => '#checkout-notices-slot',
+						'description' => __( 'Dedicated container above the checkout form where WooCommerce error, info, and success notices appear.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.woocommerce-error', '.woocommerce-message', '.woocommerce-info' ),
+					),
+					array(
+						'selector'    => '#customer_details',
+						'description' => __( 'Main container for contact info, billing address, shipping address, account creation, and order notes.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.woocommerce-billing-fields', '.woocommerce-shipping-fields', '.woocommerce-additional-fields' ),
+					),
+					array(
+						'selector'    => '.contact-info-section',
+						'description' => __( 'Contact section at the top of the form containing email, name fields, and the returning-customer login trigger.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.woocommerce-form-login-toggle' ),
+					),
+					array(
+						'selector'    => '.checkout-form-field',
+						'description' => __( 'Individual floating-label field wrapper used for text inputs, selects, textareas, checkboxes, and radios.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.checkout-fields-flow', '.woocommerce-input-wrapper' ),
+					),
+					array(
+						'selector'    => '.field-error',
+						'description' => __( 'Inline validation message shown directly beneath an invalid or missing checkout field.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'selector'    => '#checkout-login-dialog',
+						'description' => __( 'Native modal dialog opened when returning customers click "Log in" at checkout.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.woocommerce-form-login' ),
+					),
+				),
+			),
+			array(
+				'title'     => __( 'Order Summary, Shipping & Coupons', 'storestack-checkout-for-woocommerce' ),
+				'selectors' => array(
+					array(
+						'selector'    => '.checkout-order-summary-details',
+						'description' => __( 'Order summary <details> container (collapsible accordion on mobile, always open on desktop).', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '#order_review_heading', '#checkout-mobile-total' ),
+					),
+					array(
+						'selector'    => '#order_review',
+						'description' => __( 'Order review panel containing cart items, coupon form, shipping methods, and totals breakdown.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.woocommerce-checkout-review-order-table' ),
+					),
+					array(
+						'selector'    => '.cart_item',
+						'description' => __( 'Individual product line item row inside the checkout order summary.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'selector'    => '#coupon_code',
+						'description' => __( 'Discount or coupon code text input inside the order summary.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'selector'    => '#apply_coupon',
+						'description' => __( '"Apply" button paired with the coupon code input.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.woocommerce-remove-coupon' ),
+					),
+					array(
+						'selector'    => '.woocommerce-shipping-methods',
+						'description' => __( 'Bordered list of selectable shipping methods displayed inside the order summary.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '#shipping_method', '.shipping-totals' ),
+					),
+					array(
+						'selector'    => '.order-total',
+						'description' => __( 'Final order total row at the bottom of the checkout summary and order details cards.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.cart-subtotal', '.cart-discount' ),
+					),
+				),
+			),
+			array(
+				'title'     => __( 'Payment & Actions', 'storestack-checkout-for-woocommerce' ),
+				'selectors' => array(
+					array(
+						'selector'    => '#payment',
+						'description' => __( 'Payment section wrapper containing available payment gateways, terms, and submit actions.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.wc_payment_methods' ),
+					),
+					array(
+						'selector'    => '.wc_payment_method',
+						'description' => __( 'Single payment gateway row. Combine with a gateway-specific class to target one payment method.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.payment_method_{id}' ),
+					),
+					array(
+						'selector'    => '.payment_box',
+						'description' => __( 'Expandable description or payment fields panel rendered inside the selected gateway.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'selector'    => '.woocommerce-terms-and-conditions-wrapper',
+						'description' => __( 'Container for the checkout privacy policy disclaimer and required Terms & Conditions checkbox.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '#terms' ),
+					),
+					array(
+						'selector'    => '#place_order',
+						'description' => __( 'Checkout submission button ("Place order" or "Pay for order").', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'selector'    => '.storestack-checkout-button-primary',
+						'description' => __( 'Shared class applied to all primary CTA buttons across checkout, login, pay-for-order, downloads, and thank-you pages.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'selector'    => '.storestack-checkout-return-to-cart',
+						'description' => __( '"Return to cart" link beside the Place Order button (useful to restyle or hide).', 'storestack-checkout-for-woocommerce' ),
+					),
+				),
+			),
+			array(
+				'title'     => __( 'Thank You & Order Pages', 'storestack-checkout-for-woocommerce' ),
+				'selectors' => array(
+					array(
+						'selector'    => '.woocommerce-order',
+						'description' => __( 'Root container for the Order Received (Thank You) confirmation page.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'selector'    => '.thankyou-header',
+						'description' => __( 'Confirmation header displaying the checkmark icon, order number, and customer greeting.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.thankyou-header__checkmark', '.thankyou-header__order-number', '.thankyou-header__thankyou' ),
+					),
+					array(
+						'selector'    => '.thankyou-message',
+						'description' => __( 'Optional customer instructions box rendered below the Thank You heading.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'selector'    => '.thankyou-order-failed',
+						'description' => __( 'Alert card displayed on the Thank You page when payment has failed.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'selector'    => '.thankyou-payment-instructions',
+						'description' => __( 'Wrapper for gateway-specific post-purchase instructions (such as Pix, Boleto, or bank transfer details).', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'selector'    => '.woocommerce-order-details',
+						'description' => __( 'Order items and totals breakdown shown on the Thank You and Pay for Order screens.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.woocommerce-table--order-details' ),
+					),
+					array(
+						'selector'    => '.woocommerce-customer-details',
+						'description' => __( 'Customer contact, address, and payment method summary section on order pages.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.order-info-message', '.order-info-table' ),
+					),
+					array(
+						'selector'    => '.woocommerce-order-downloads',
+						'description' => __( 'Downloadable files section displayed for orders containing permitted digital products.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.order-downloads-table' ),
+					),
+				),
+			),
+		);
+	}
+
+	/**
 	 * Render Custom CSS tab content.
 	 *
 	 * @param array<string, string> $settings Current settings.
 	 */
 	private function render_tab_custom_css( array $settings ): void {
+		$selector_groups = $this->get_css_selector_reference();
+		$can_edit_css    = current_user_can( 'edit_css' );
 		?>
 		<div class="sscfw-card">
 			<div class="sscfw-card-header">
@@ -1088,27 +1489,209 @@ class Settings {
 					<div class="sscfw-field-label-col">
 						<label for="sscfw_custom_css" class="sscfw-label"><?php esc_html_e( 'Custom CSS Rules', 'storestack-checkout-for-woocommerce' ); ?></label>
 						<p class="sscfw-desc"><?php esc_html_e( 'Do not include &lt;style&gt; tags. These rules will be automatically scoped and output into the dynamic checkout stylesheet.', 'storestack-checkout-for-woocommerce' ); ?></p>
+						<?php if ( ! $can_edit_css ) : ?>
+							<p class="sscfw-desc"><strong><?php esc_html_e( 'Your user role does not have permission to edit custom CSS. Existing rules are shown read-only.', 'storestack-checkout-for-woocommerce' ); ?></strong></p>
+						<?php endif; ?>
 					</div>
 					<div class="sscfw-field-control-col">
-						<textarea id="sscfw_custom_css" name="sscfw_settings[custom_css]" rows="10" class="sscfw-code-editor" placeholder="/* Custom CSS */&#10;.storestack-checkout-header {&#10;    /* custom rules */&#10;}"><?php echo esc_textarea( $settings['custom_css'] ); ?></textarea>
+						<textarea id="sscfw_custom_css" name="sscfw_settings[custom_css]" rows="10" class="sscfw-code-editor" <?php echo ! $can_edit_css ? 'readonly disabled' : ''; ?> placeholder="/* Custom CSS */&#10;.storestack-checkout-header {&#10;    /* custom rules */&#10;}"><?php echo esc_textarea( $settings['custom_css'] ); ?></textarea>
 					</div>
 				</div>
 
 				<!-- Quick Reference Selectors -->
 				<div class="sscfw-info-box">
 					<h4 class="sscfw-info-box-title"><?php esc_html_e( 'Helpful CSS Selectors Quick Reference', 'storestack-checkout-for-woocommerce' ); ?></h4>
-					<div class="sscfw-selectors-grid">
-						<code>.storestack-checkout-header</code>
-						<code>.storestack-checkout-footer</code>
-						<code>.checkout-order-summary-details</code>
-						<code>#coupon_code</code>
-						<code>.wc_payment_method</code>
-						<code>#place_order</code>
+					<p class="sscfw-info-box-desc"><?php esc_html_e( 'Hover or focus the help icon beside any selector to see what it targets.', 'storestack-checkout-for-woocommerce' ); ?></p>
+
+					<div class="sscfw-selector-groups">
+						<?php foreach ( $selector_groups as $group_index => $group ) : ?>
+							<div class="sscfw-selector-group">
+								<h5 class="sscfw-selector-group-title"><?php echo esc_html( $group['title'] ); ?></h5>
+								<div class="sscfw-selectors-grid">
+									<?php foreach ( $group['selectors'] as $item_index => $item ) : ?>
+										<?php $tooltip_id = 'sscfw-selector-tip-' . $group_index . '-' . $item_index; ?>
+										<div class="sscfw-selector-item">
+											<code><?php echo esc_html( $item['selector'] ); ?></code>
+											<span class="sscfw-field-hint">
+												<span
+													class="sscfw-hint-icon"
+													tabindex="0"
+													role="button"
+													aria-describedby="<?php echo esc_attr( $tooltip_id ); ?>"
+													aria-label="<?php echo esc_attr( sprintf( /* translators: %s: CSS selector name. */ __( 'Details for %s', 'storestack-checkout-for-woocommerce' ), $item['selector'] ) ); ?>">
+													<svg stroke-width="1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+														<path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
+													</svg>
+												</span>
+												<span role="tooltip" id="<?php echo esc_attr( $tooltip_id ); ?>" class="sscfw-tooltip">
+													<span class="sscfw-tooltip-title"><?php echo esc_html( $item['selector'] ); ?></span>
+													<span class="sscfw-tooltip-desc"><?php echo esc_html( $item['description'] ); ?></span>
+													<?php if ( ! empty( $item['related'] ) ) : ?>
+														<span class="sscfw-tooltip-related">
+															<span class="sscfw-tooltip-related-label"><?php esc_html_e( 'Related:', 'storestack-checkout-for-woocommerce' ); ?></span>
+															<?php foreach ( $item['related'] as $related_selector ) : ?>
+																<code><?php echo esc_html( $related_selector ); ?></code>
+															<?php endforeach; ?>
+														</span>
+													<?php endif; ?>
+												</span>
+											</span>
+										</div>
+									<?php endforeach; ?>
+								</div>
+							</div>
+						<?php endforeach; ?>
 					</div>
 				</div>
 			</div>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Get grouped plugin filters and action hooks for the Advanced tab reference table.
+	 *
+	 * @return array<int, array{
+	 *     title: string,
+	 *     hooks: array<int, array{
+	 *         name: string,
+	 *         type: 'filter'|'action',
+	 *         params: string,
+	 *         description: string
+	 *     }>
+	 * }>
+	 */
+	private function get_developer_hooks_reference(): array {
+		return array(
+			array(
+				'title' => __( 'Templates & Layout', 'storestack-checkout-for-woocommerce' ),
+				'hooks' => array(
+					array(
+						'name'        => 'storestack_checkout_override_template',
+						'type'        => 'filter',
+						'params'      => '$override_template, $template',
+						'description' => __( 'Customize the main checkout shell template file path.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'name'        => 'storestack_checkout_override_template_part',
+						'type'        => 'filter',
+						'params'      => '$override_template, $template, $template_name, $template_path',
+						'description' => __( 'Override an individual WooCommerce template part resolved on checkout pages.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'name'        => 'storestack_thankyou_override_template',
+						'type'        => 'filter',
+						'params'      => '$override_template, $template',
+						'description' => __( 'Customize the main Order Received (Thank You) shell template file path.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'name'        => 'storestack_thankyou_override_template_part',
+						'type'        => 'filter',
+						'params'      => '$override_template, $template, $template_name, $template_path',
+						'description' => __( 'Override an individual WooCommerce template part resolved on the Thank You page.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'name'        => 'storestack_checkout_header_template',
+						'type'        => 'filter',
+						'params'      => '$template_path',
+						'description' => __( 'Replace the header template file rendered at the top of checkout and thank-you screens.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'name'        => 'storestack_checkout_footer_template',
+						'type'        => 'filter',
+						'params'      => '$template_path',
+						'description' => __( 'Replace the footer template file rendered on checkout and pay-for-order screens.', 'storestack-checkout-for-woocommerce' ),
+					),
+				),
+			),
+			array(
+				'title' => __( 'Assets & Styling', 'storestack-checkout-for-woocommerce' ),
+				'hooks' => array(
+					array(
+						'name'        => 'storestack_checkout_custom_styles',
+						'type'        => 'filter',
+						'params'      => '$css, $settings',
+						'description' => __( 'Filter or append to the generated inline CSS output on checkout and thank-you pages.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'name'        => 'storestack_checkout_enqueue_scripts',
+						'type'        => 'action',
+						'params'      => '',
+						'description' => __( 'Fires after StoreStack Checkout scripts and styles are enqueued on checkout pages.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'name'        => 'storestack_thankyou_enqueue_scripts',
+						'type'        => 'action',
+						'params'      => '',
+						'description' => __( 'Fires after StoreStack Checkout styles are enqueued on the Thank You page.', 'storestack-checkout-for-woocommerce' ),
+					),
+				),
+			),
+			array(
+				'title' => __( 'Thank You & Order Sections', 'storestack-checkout-for-woocommerce' ),
+				'hooks' => array(
+					array(
+						'name'        => 'storestack_checkout_before_payment_info',
+						'type'        => 'action',
+						'params'      => '',
+						'description' => __( 'Fires before the payment gateway instructions section on the Thank You page.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'name'        => 'storestack_checkout_after_payment_info',
+						'type'        => 'action',
+						'params'      => '',
+						'description' => __( 'Fires after the payment gateway instructions section on the Thank You page.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'name'        => 'storestack_checkout_before_order_info',
+						'type'        => 'action',
+						'params'      => '',
+						'description' => __( 'Fires immediately before the customer details summary table on order screens.', 'storestack-checkout-for-woocommerce' ),
+					),
+				),
+			),
+			array(
+				'title' => __( 'Settings & Admin', 'storestack-checkout-for-woocommerce' ),
+				'hooks' => array(
+					array(
+						'name'        => 'storestack_checkout_settings',
+						'type'        => 'filter',
+						'params'      => '$settings',
+						'description' => __( 'Filter the plugin settings array after merging stored values with defaults.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'name'        => 'storestack_checkout_settings_tabs',
+						'type'        => 'filter',
+						'params'      => '$tabs',
+						'description' => __( 'Add, reorder, or modify tabs registered on this settings page.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'name'        => 'storestack_checkout_settings_tab_content',
+						'type'        => 'action',
+						'params'      => '$active_tab, $settings',
+						'description' => __( 'Render custom content for tabs added via storestack_checkout_settings_tabs.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'name'        => 'storestack_checkout_pre_save_settings',
+						'type'        => 'filter',
+						'params'      => '$final, $raw',
+						'description' => __( 'Filter the sanitized settings array right before it is saved to the database.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'name'        => 'storestack_checkout_after_save_settings',
+						'type'        => 'action',
+						'params'      => '$final',
+						'description' => __( 'Fires immediately after settings are saved to the database.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'name'        => 'storestack_checkout_reset_preserved_keys',
+						'type'        => 'filter',
+						'params'      => '$preserved_keys, $existing',
+						'description' => __( 'Filter which setting keys (default: custom_css) are kept when resetting to defaults.', 'storestack-checkout-for-woocommerce' ),
+					),
+				),
+			),
+		);
 	}
 
 	/**
@@ -1118,7 +1701,8 @@ class Settings {
 	 */
 	private function render_tab_advanced( array $settings ): void {
 		global $wp_version;
-		$wc_version = defined( 'WC_VERSION' ) ? \WC_VERSION : __( 'Not detected', 'storestack-checkout-for-woocommerce' );
+		$wc_version  = defined( 'WC_VERSION' ) ? \WC_VERSION : __( 'Not detected', 'storestack-checkout-for-woocommerce' );
+		$hook_groups = $this->get_developer_hooks_reference();
 		?>
 		<!-- System Diagnostics Card -->
 		<div class="sscfw-card">
@@ -1147,10 +1731,6 @@ class Settings {
 						<span class="sscfw-diag-value"><?php echo esc_html( PHP_VERSION ); ?></span>
 					</div>
 					<div class="sscfw-diag-item">
-						<span class="sscfw-diag-label"><?php esc_html_e( 'HPOS Compatibility', 'storestack-checkout-for-woocommerce' ); ?></span>
-						<span class="sscfw-diag-value sscfw-diag-badge-yes"><?php esc_html_e( 'Yes (Declared)', 'storestack-checkout-for-woocommerce' ); ?></span>
-					</div>
-					<div class="sscfw-diag-item">
 						<span class="sscfw-diag-label"><?php esc_html_e( 'Checkout Template Status', 'storestack-checkout-for-woocommerce' ); ?></span>
 						<span class="sscfw-diag-value <?php echo 'yes' === $settings['checkout_enabled'] ? 'sscfw-diag-badge-yes' : 'sscfw-diag-badge-no'; ?>"><?php echo 'yes' === $settings['checkout_enabled'] ? esc_html__( 'Enabled', 'storestack-checkout-for-woocommerce' ) : esc_html__( 'Disabled', 'storestack-checkout-for-woocommerce' ); ?></span>
 					</div>
@@ -1167,7 +1747,7 @@ class Settings {
 			<div class="sscfw-card-header">
 				<div>
 					<h2 class="sscfw-card-title"><?php esc_html_e( 'Developer Filters & Action Hooks', 'storestack-checkout-for-woocommerce' ); ?></h2>
-					<p class="sscfw-card-desc"><?php esc_html_e( 'StoreStack Checkout provides modern filters for easy customization and code expansion.', 'storestack-checkout-for-woocommerce' ); ?></p>
+					<p class="sscfw-card-desc"><?php esc_html_e( 'Dedicated plugin filters and actions for customizing templates, styles, settings, and order sections.', 'storestack-checkout-for-woocommerce' ); ?></p>
 				</div>
 			</div>
 			<div class="sscfw-card-body">
@@ -1181,41 +1761,28 @@ class Settings {
 							</tr>
 						</thead>
 						<tbody>
-							<tr>
-								<td><code>storestack_checkout_settings_tabs</code></td>
-								<td><span class="sscfw-pill sscfw-pill-filter">Filter</span></td>
-								<td><?php esc_html_e( 'Add or modify settings tabs in this settings page.', 'storestack-checkout-for-woocommerce' ); ?></td>
-							</tr>
-							<tr>
-								<td><code>storestack_checkout_style_settings</code></td>
-								<td><span class="sscfw-pill sscfw-pill-filter">Filter</span></td>
-								<td><?php esc_html_e( 'Filter style settings before dynamic CSS variable generation.', 'storestack-checkout-for-woocommerce' ); ?></td>
-							</tr>
-							<tr>
-								<td><code>storestack_checkout_override_template</code></td>
-								<td><span class="sscfw-pill sscfw-pill-filter">Filter</span></td>
-								<td><?php esc_html_e( 'Customize the main checkout template file path.', 'storestack-checkout-for-woocommerce' ); ?></td>
-							</tr>
-							<tr>
-								<td><code>storestack_checkout_settings_general_extra</code></td>
-								<td><span class="sscfw-pill sscfw-pill-action">Action</span></td>
-								<td><?php esc_html_e( 'Hook to output additional fields inside the General settings tab.', 'storestack-checkout-for-woocommerce' ); ?></td>
-							</tr>
-							<tr>
-								<td><code>storestack_checkout_settings_checkout_extra</code></td>
-								<td><span class="sscfw-pill sscfw-pill-action">Action</span></td>
-								<td><?php esc_html_e( 'Hook to output additional fields inside the Checkout Experience tab.', 'storestack-checkout-for-woocommerce' ); ?></td>
-							</tr>
-							<tr>
-								<td><code>storestack_checkout_settings_thankyou_extra</code></td>
-								<td><span class="sscfw-pill sscfw-pill-action">Action</span></td>
-								<td><?php esc_html_e( 'Hook to output additional fields inside the Thank You Page tab.', 'storestack-checkout-for-woocommerce' ); ?></td>
-							</tr>
-							<tr>
-								<td><code>storestack_checkout_after_save_settings</code></td>
-								<td><span class="sscfw-pill sscfw-pill-action">Action</span></td>
-								<td><?php esc_html_e( 'Fires immediately after settings are saved to database.', 'storestack-checkout-for-woocommerce' ); ?></td>
-							</tr>
+							<?php foreach ( $hook_groups as $group ) : ?>
+								<tr class="sscfw-hooks-group-row">
+									<td colspan="3"><?php echo esc_html( $group['title'] ); ?></td>
+								</tr>
+								<?php foreach ( $group['hooks'] as $hook ) : ?>
+									<?php $is_filter = 'filter' === $hook['type']; ?>
+									<tr>
+										<td class="sscfw-hook-name-cell">
+											<code><?php echo esc_html( $hook['name'] ); ?></code>
+											<?php if ( '' !== $hook['params'] ) : ?>
+												<span class="sscfw-hook-params"><?php echo esc_html( $hook['params'] ); ?></span>
+											<?php endif; ?>
+										</td>
+										<td>
+											<span class="sscfw-pill <?php echo $is_filter ? 'sscfw-pill-filter' : 'sscfw-pill-action'; ?>">
+												<?php echo $is_filter ? esc_html__( 'Filter', 'storestack-checkout-for-woocommerce' ) : esc_html__( 'Action', 'storestack-checkout-for-woocommerce' ); ?>
+											</span>
+										</td>
+										<td><?php echo esc_html( $hook['description'] ); ?></td>
+									</tr>
+								<?php endforeach; ?>
+							<?php endforeach; ?>
 						</tbody>
 					</table>
 				</div>

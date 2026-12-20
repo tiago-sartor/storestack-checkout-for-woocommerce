@@ -11,6 +11,9 @@
             return;
         }
 
+        const adminConfig = window.storeStackCheckoutAdmin || {};
+        const i18n = adminConfig.i18n || {};
+
         // ---------------------------------------------------------------------
         // Tab Switching
         // ---------------------------------------------------------------------
@@ -57,9 +60,9 @@
             }
 
             const mediaUploader = wp.media({
-                title: 'Select or Upload Logo',
+                title: i18n.mediaTitle || 'Select or Upload Logo',
                 button: {
-                    text: 'Use this logo'
+                    text: i18n.mediaButton || 'Use this logo'
                 },
                 library: {
                     type: 'image'
@@ -105,7 +108,7 @@
         });
 
         // Click on image or "Edit Logo" button
-        $(document).on('click', '.sscfw-logo-preview-img-wrap, .sscfw-media-edit-btn', function (e) {
+        $(document).on('click', '.sscfw-logo-preview-img, .sscfw-media-edit-btn', function (e) {
             e.preventDefault();
             const $btn = $(this);
             const target = $btn.data('target');
@@ -194,12 +197,87 @@
                 return;
             }
 
-            const $target = $(targetSelector).closest('.sscfw-toggleable-field');
-            if ($checkbox.is(':checked')) {
-                $target.stop(true, true).slideDown(150);
-            } else {
-                $target.stop(true, true).slideUp(150);
+            const isChecked = $checkbox.is(':checked');
+            $(targetSelector).closest('.sscfw-toggleable-field').each(function () {
+                const $target = $(this);
+                if ($target.attr('data-wc-resolved') === 'true') {
+                    if (!isChecked) {
+                        $target.stop(true, true).slideUp(150);
+                    }
+                    return;
+                }
+
+                if (isChecked) {
+                    $target.stop(true, true).slideDown(150);
+                } else {
+                    $target.stop(true, true).slideUp(150);
+                }
+            });
+        });
+
+        // ---------------------------------------------------------------------
+        // Enable Disabled WooCommerce Feature CTA (Coupons / Order Notes)
+        // ---------------------------------------------------------------------
+        $(document).on('click', '.sscfw-enable-wc-feature-btn', function (e) {
+            e.preventDefault();
+
+            const $btn = $(this);
+            if ($btn.prop('disabled')) {
+                return;
             }
+
+            const feature = $btn.data('feature');
+            const ajaxUrl = adminConfig.ajaxUrl || window.ajaxurl;
+            const nonce = adminConfig.enableWcFeatureNonce || '';
+            if (!feature || !ajaxUrl || !nonce) {
+                return;
+            }
+
+            const $warning = $btn.closest('.sscfw-inline-warning');
+            const $error = $warning.find('.sscfw-inline-warning-error');
+            const $btnLabel = $btn.find('span');
+            const originalLabel = $btnLabel.text();
+
+            $error.hide().text('');
+            $btn.prop('disabled', true);
+            $btnLabel.text(i18n.enabling || 'Enabling...');
+
+            $.ajax({
+                url: ajaxUrl,
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    action: 'sscfw_enable_wc_feature',
+                    nonce: nonce,
+                    feature: feature
+                }
+            })
+                .done(function (response) {
+                    if (response && response.success) {
+                        const successMsg = (response.data && response.data.message) || '';
+                        $warning.attr('data-wc-resolved', 'true').addClass('is-resolved');
+                        $warning.find('.sscfw-inline-warning-icon').html(
+                            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+                            '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>' +
+                            '</svg>'
+                        );
+                        if (successMsg) {
+                            $warning.find('.sscfw-inline-warning-text').text(successMsg);
+                        }
+                        $warning.find('.sscfw-inline-warning-actions').remove();
+                    } else {
+                        const errMsg = (response && response.data && response.data.message) || i18n.enableError || 'Could not update WooCommerce settings. Please try again.';
+                        $error.text(errMsg).show();
+                        $btn.prop('disabled', false);
+                        $btnLabel.text(originalLabel);
+                    }
+                })
+                .fail(function (jqXHR) {
+                    const errMsg = (jqXHR.responseJSON && jqXHR.responseJSON.data && jqXHR.responseJSON.data.message) || i18n.enableError || 'Could not update WooCommerce settings. Please try again.';
+                    $error.text(errMsg).show();
+                    $btn.prop('disabled', false);
+                    $btnLabel.text(originalLabel);
+                });
         });
 
         // ---------------------------------------------------------------------
@@ -217,7 +295,7 @@
         // ---------------------------------------------------------------------
         $('#sscfw-reset-btn').on('click', function (e) {
             const confirmReset = window.confirm(
-                'Are you sure you want to reset all StoreStack Checkout settings to their defaults? Custom CSS will be preserved.'
+                i18n.resetConfirm || 'Are you sure you want to reset all StoreStack Checkout settings to their defaults? Custom CSS will be preserved.'
             );
             if (!confirmReset) {
                 e.preventDefault();
@@ -228,10 +306,13 @@
         // ---------------------------------------------------------------------
         // Submit Button Loading Feedback
         // ---------------------------------------------------------------------
-        $('#sscfw-settings-form').on('submit', function () {
-            const $btn = $(this).find('button[type="submit"]:not(#sscfw-reset-btn)');
+        $('#sscfw-settings-form').on('submit', function (e) {
+            if (e.originalEvent?.submitter?.id === 'sscfw-reset-btn') {
+                return;
+            }
+            const $btn = $('#sscfw-settings-form button[type="submit"]:not(#sscfw-reset-btn), button[type="submit"][form="sscfw-settings-form"]');
             $btn.css('opacity', '0.7').prop('disabled', true);
-            $btn.find('span').text('Saving...');
+            $btn.find('span').text(i18n.saving || 'Saving...');
         });
     });
 })(jQuery);

@@ -20,6 +20,47 @@ jobs:
             - name: Checkout GitHub Repository
               uses: actions/checkout@v7
 
+            - name: Verify Tag & Plugin Versions Match
+              run: |
+                  TAG_VERSION="${GITHUB_REF_NAME}"
+
+                  if [[ ! "${TAG_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                    echo "::error::Tag '${TAG_VERSION}' must follow semantic versioning without a 'v' prefix (e.g. 1.0.0)."
+                    exit 1
+                  fi
+
+                  HEADER_VERSION="$(grep -m1 -oP '^\s*\*\s*Version:\s*\K\S+' storestack-checkout.php | tr -d '\r' || true)"
+                  CONST_VERSION="$(grep -m1 -oP "define\(\s*'SSCFW_PLUGIN_VERSION'\s*,\s*'\K[^']+" storestack-checkout.php | tr -d '\r' || true)"
+
+                  if [ "${HEADER_VERSION}" != "${TAG_VERSION}" ]; then
+                    echo "::error::Plugin header Version (${HEADER_VERSION:-missing}) in storestack-checkout.php does not match tag (${TAG_VERSION})."
+                    exit 1
+                  fi
+
+                  if [ "${CONST_VERSION}" != "${TAG_VERSION}" ]; then
+                    echo "::error::SSCFW_PLUGIN_VERSION (${CONST_VERSION:-missing}) in storestack-checkout.php does not match tag (${TAG_VERSION})."
+                    exit 1
+                  fi
+
+                  if [ -f readme.txt ]; then
+                    README_VERSION="$(grep -m1 -oP '^Stable tag:\s*\K\S+' readme.txt | tr -d '\r' || true)"
+                    if [ "${README_VERSION}" != "${TAG_VERSION}" ]; then
+                      echo "::error::Stable tag (${README_VERSION:-missing}) in readme.txt does not match tag (${TAG_VERSION})."
+                      exit 1
+                    fi
+                  fi
+
+                  echo "Verified version ${TAG_VERSION} across tag and plugin files."
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: "lts/*"
+                  cache: "npm"
+
+            - name: Build Frontend Assets
+              run: npm ci && npm run build
+
             - name: Install Subversion & Rsync
               run: sudo apt-get update && sudo apt-get install -y subversion rsync
 

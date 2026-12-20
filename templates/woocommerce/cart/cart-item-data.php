@@ -13,9 +13,9 @@ defined( 'ABSPATH' ) || exit;
 
 <div class="mt-0.5 space-y-0.5">
 	<?php foreach ( $item_data as $data ) : ?>
-		<p class="text-xs">
+		<div class="text-xs">
 			<span class="text-neutral-500"><?php echo wp_kses_post( $data['key'] ); ?>:</span>
-			<span class="font-medium text-neutral-700"><?php echo esc_html( wp_strip_all_tags( $data['display'] ) ); ?></span>
-		</p>
+			<span class="font-medium text-neutral-700 [&_p]:inline"><?php echo wp_kses_post( $data['display'] ); ?></span>
+		</div>
 	<?php endforeach; ?>
 </div>

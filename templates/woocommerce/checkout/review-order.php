@@ -4,14 +4,20 @@
  *
  * @see https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
- * @version 5.2.0
+ * @version 11.2.2
  */
 
 declare(strict_types=1);
+
+use StoreStackCheckoutForWooCommerce\Helpers;
+use StoreStackCheckoutForWooCommerce\Settings;
+
 defined( 'ABSPATH' ) || exit;
 
-$sscfw_settings        = get_option( 'sscfw_settings', array() );
-$sscfw_coupons_enabled = ! empty( $sscfw_settings['enable_coupons'] ) ? (string) $sscfw_settings['enable_coupons'] : 'yes';
+$storestack_checkout_settings        = Settings::get_stored_settings();
+$storestack_checkout_coupons_enabled = ! empty( $storestack_checkout_settings['enable_coupons'] ) ? (string) $storestack_checkout_settings['enable_coupons'] : 'yes';
+
+$include_taxes = WC()->cart->display_prices_including_tax();
 ?>
 
 <div class="shop_table woocommerce-checkout-review-order-table">
@@ -20,7 +26,7 @@ $sscfw_coupons_enabled = ! empty( $sscfw_settings['enable_coupons'] ) ? (string)
 	<ul role="list" class="pb-4">
 
 		<?php
-		do_action( 'woocommerce_review_order_before_cart_contents' );
+		Helpers::render_table_safe_hook( 'woocommerce_review_order_before_cart_contents', true );
 
 		foreach ( WC()->cart->get_cart() as $cart_item_key => $cart_item ) {
 			$_product = apply_filters( 'woocommerce_cart_item_product', $cart_item['data'], $cart_item, $cart_item_key );
@@ -36,8 +42,7 @@ $sscfw_coupons_enabled = ! empty( $sscfw_settings['enable_coupons'] ) ? (string)
 				 */
 				$product_name      = apply_filters( 'woocommerce_cart_item_name', $_product->get_title(), $cart_item, $cart_item_key );
 				$product_thumbnail = apply_filters( 'woocommerce_cart_item_thumbnail', $_product->get_image(), $cart_item, $cart_item_key );
-				$product_quantity  = apply_filters( 'woocommerce_checkout_cart_item_quantity', $cart_item['quantity'], $cart_item, $cart_item_key );
-				$product_price     = apply_filters( 'woocommerce_cart_item_price', WC()->cart->get_product_price( $_product ), $cart_item, $cart_item_key );
+				$product_quantity  = apply_filters( 'woocommerce_checkout_cart_item_quantity', (string) $cart_item['quantity'], $cart_item, $cart_item_key );
 				$product_subtotal  = apply_filters( 'woocommerce_cart_item_subtotal', WC()->cart->get_product_subtotal( $_product, $cart_item['quantity'] ), $cart_item, $cart_item_key );
 				?>
 				<li class="cart_item flex py-3.5 text-sm gap-6">
@@ -47,19 +52,19 @@ $sscfw_coupons_enabled = ! empty( $sscfw_settings['enable_coupons'] ) ? (string)
 						<div class="flex size-full items-center justify-center overflow-clip rounded-md [&_img]:size-full [&_img]:object-cover">
 							<?php echo wp_kses_post( $product_thumbnail ); ?>
 						</div>
-						<span class="absolute top-0 right-0 z-10 flex size-5.5 translate-x-11/25 -translate-y-11/25 items-center justify-center rounded-full bg-neutral-800 px-1 text-xs font-semibold text-white">
-							<?php echo esc_html( $product_quantity ); ?>
+						<span class="absolute top-0 right-0 z-10 flex min-w-5.5 h-5.5 translate-x-11/25 -translate-y-11/25 items-center justify-center rounded-full bg-(--sscfw-accent-color) px-1 text-xs font-semibold text-(--sscfw-primary-text-color)">
+							<?php echo wp_kses_post( $product_quantity ); ?>
 						</span>
 					</div>
 
 					<!-- Details & Price -->
-					<div class="flex flex-1 flex-nowrap items-start justify-between gap-4">
-						<div class="flex flex-col">
-							<h4 class="font-medium truncate">
+					<div class="flex min-w-0 flex-1 flex-nowrap items-start justify-between gap-4">
+						<div class="flex min-w-0 flex-col">
+							<h4 class="font-medium text-wrap wrap-break-word">
 								<?php echo wp_kses_post( $product_name ); ?>
 							</h4>
 
-							<?php echo wc_get_formatted_cart_item_data( $cart_item, false, $product_name ); ?>
+							<?php echo wc_get_formatted_cart_item_data( $cart_item, false, $product_name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 						</div>
 
 						<span class="font-medium whitespace-nowrap shrink-0">
@@ -71,36 +76,43 @@ $sscfw_coupons_enabled = ! empty( $sscfw_settings['enable_coupons'] ) ? (string)
 			}
 		}
 
-		do_action( 'woocommerce_review_order_after_cart_contents' );
+		Helpers::render_table_safe_hook( 'woocommerce_review_order_after_cart_contents', true );
 		?>
 
 	</ul>
 
 	<!-- Coupon Input Section -->
-	<?php if ( wc_coupons_enabled() && 'yes' === $sscfw_coupons_enabled ) : ?>
+	<?php
+	$show_coupon_input = wc_coupons_enabled() && 'yes' === $storestack_checkout_coupons_enabled;
+	$coupons           = WC()->cart->get_coupons();
+	?>
+	<?php if ( $show_coupon_input || ! empty( $coupons ) ) : ?>
 		<div class="py-4">
-			<div class="flex gap-2.5">
-				<div class="relative flex-1">
-					<input
-						type="text"
-						name="coupon_code"
-						id="coupon_code"
-						placeholder="<?php esc_attr_e( 'Discount code or coupon', 'woocommerce' ); ?>"
-						class="h-11 w-full rounded-lg border border-neutral-300 bg-white px-3.5 text-sm transition-colors placeholder:text-neutral-500 focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 focus:outline-none"
-						value="" />
+			<?php if ( $show_coupon_input ) : ?>
+				<div id="checkout-coupon-notices" class="empty:hidden mb-3 *:my-0" aria-live="polite"></div>
+
+				<div class="flex gap-2.5">
+					<div class="relative flex-1">
+						<input
+							type="text"
+							name="coupon_code"
+							id="coupon_code"
+							placeholder="<?php esc_attr_e( 'Discount code or coupon', 'storestack-checkout-for-woocommerce' ); ?>"
+							class="h-11 w-full rounded-(--sscfw-input-radius) border border-neutral-300 bg-white px-3.5 text-base sm:text-sm transition-colors placeholder:text-neutral-500 focus:border-(--sscfw-accent-color) focus:ring-1 focus:ring-(--sscfw-accent-color) focus:outline-none"
+							value="" />
+					</div>
+					<button
+						id="apply_coupon"
+						type="button"
+						class="h-11 shrink-0 cursor-pointer rounded-(--sscfw-button-radius) border border-neutral-200 bg-neutral-50 px-5 text-sm font-medium text-neutral-600 hover:text-neutral-800 hover:bg-neutral-200 active:bg-neutral-200"
+						name="apply_coupon"
+						value="<?php esc_attr_e( 'Apply', 'storestack-checkout-for-woocommerce' ); ?>">
+						<?php esc_html_e( 'Apply', 'storestack-checkout-for-woocommerce' ); ?>
+					</button>
 				</div>
-				<button
-					id="apply_coupon"
-					type="button"
-					class="h-11 shrink-0 cursor-pointer rounded-lg border border-neutral-200 bg-neutral-50 px-5 text-sm font-medium text-neutral-600 hover:text-neutral-800 hover:bg-neutral-200 active:bg-neutral-200"
-					name="apply_coupon"
-					value="<?php esc_attr_e( 'Apply', 'woocommerce' ); ?>">
-					<?php esc_html_e( 'Apply', 'woocommerce' ); ?>
-				</button>
-			</div>
+			<?php endif; ?>
 
 			<!-- Applied Coupon Tags -->
-			<?php $coupons = WC()->cart->get_coupons(); ?>
 			<?php if ( ! empty( $coupons ) ) : ?>
 				<div class="flex flex-wrap gap-2 mt-3">
 					<?php foreach ( $coupons as $code => $coupon ) : ?>
@@ -115,7 +127,7 @@ $sscfw_coupons_enabled = ! empty( $sscfw_settings['enable_coupons'] ) ? (string)
 								class="woocommerce-remove-coupon group relative -mr-0.5 size-4 rounded-xs hover:bg-neutral-100"
 								data-coupon="<?php echo esc_attr( $code ); ?>"
 								role="button"
-								aria-label="<?php esc_attr_e( 'Remove', 'woocommerce' ); ?>">
+								aria-label="<?php esc_attr_e( 'Remove', 'storestack-checkout-for-woocommerce' ); ?>">
 								<svg class="size-4 stroke-neutral-500 group-hover:stroke-neutral-900 transition-colors" viewBox="0 0 14 14" stroke-width="1">
 									<path d="M4 4l6 6m0-6l-6 6"></path>
 								</svg>
@@ -129,21 +141,26 @@ $sscfw_coupons_enabled = ! empty( $sscfw_settings['enable_coupons'] ) ? (string)
 
 	<!-- Order Totals Breakdown -->
 	<div class="py-4 space-y-3 text-[0.925rem]">
-
+		
+		<?php
+		$subtotal = $include_taxes
+			? (float) WC()->cart->get_subtotal() + (float) WC()->cart->get_subtotal_tax()
+			: (float) WC()->cart->get_subtotal();
+		?>
 		<div class="cart-subtotal flex justify-between items-center">
-			<span><?php esc_html_e( 'Subtotal', 'woocommerce' ); ?></span>
-			<span class="font-medium whitespace-nowrap"><?php wc_cart_totals_subtotal_html(); ?></span>
+			<span><?php esc_html_e( 'Subtotal', 'storestack-checkout-for-woocommerce' ); ?></span>
+			<span class="font-medium whitespace-nowrap"><?php echo wp_kses_post( wc_price( $subtotal ) ); ?></span>
 		</div>
 
 		<?php
-		$discount_total = WC()->cart->display_prices_including_tax()
+		$discount_total = $include_taxes
 			? (float) WC()->cart->get_discount_total() + (float) WC()->cart->get_discount_tax()
 			: (float) WC()->cart->get_discount_total();
 		?>
 		<?php if ( $discount_total > 0 ) : ?>
 			<div class="cart-discount flex justify-between items-center">
-				<span><?php esc_html_e( 'Discount', 'woocommerce' ); ?></span>
-				<span class="font-semibold text-emerald-600 whitespace-nowrap"><?php echo wp_kses_post( '-' . wc_price( $discount_total, array( 'currency' => get_woocommerce_currency() ) ) ); ?></span>
+				<span><?php esc_html_e( 'Discount', 'storestack-checkout-for-woocommerce' ); ?></span>
+				<span class="font-semibold text-emerald-600 whitespace-nowrap"><?php echo wp_kses_post( '-' . wc_price( $discount_total ) ); ?></span>
 			</div>
 		<?php endif; ?>
 
@@ -155,18 +172,18 @@ $sscfw_coupons_enabled = ! empty( $sscfw_settings['enable_coupons'] ) ? (string)
 		<?php endforeach; ?>
 
 		<?php if ( WC()->cart->needs_shipping() && WC()->cart->show_shipping() ) : ?>
-			<?php do_action( 'woocommerce_review_order_before_shipping' ); ?>
+			<?php Helpers::render_table_safe_hook( 'woocommerce_review_order_before_shipping' ); ?>
 
 			<div class="shipping-totals">
 				<?php wc_cart_totals_shipping_html(); ?>
 			</div>
 
-			<?php do_action( 'woocommerce_review_order_after_shipping' ); ?>
+			<?php Helpers::render_table_safe_hook( 'woocommerce_review_order_after_shipping' ); ?>
 		<?php endif; ?>
 
-		<?php if ( wc_tax_enabled() && ! WC()->cart->display_prices_including_tax() ) : ?>
+		<?php if ( wc_tax_enabled() && ! $include_taxes ) : ?>
 			<?php if ( 'itemized' === get_option( 'woocommerce_tax_total_display' ) ) : ?>
-				<?php foreach ( WC()->cart->get_tax_totals() as $code => $tax ) : ?>
+				<?php foreach ( WC()->cart->get_tax_totals() as $code => $tax ) : // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited ?>
 					<div class="tax-rate tax-rate-<?php echo esc_attr( sanitize_title( $code ) ); ?> flex justify-between items-center">
 						<span><?php echo esc_html( $tax->label ); ?></span>
 						<span class="font-medium whitespace-nowrap"><?php echo wp_kses_post( $tax->formatted_amount ); ?></span>
@@ -182,22 +199,22 @@ $sscfw_coupons_enabled = ! empty( $sscfw_settings['enable_coupons'] ) ? (string)
 
 	</div>
 
-	<?php do_action( 'woocommerce_review_order_before_order_total' ); ?>
+	<?php Helpers::render_table_safe_hook( 'woocommerce_review_order_before_order_total' ); ?>
 
 	<!-- Total Line -->
 	<div class="order-total flex items-baseline justify-between mt-2 pt-4 border-t border-neutral-100">
-		<span class="text-lg font-bold"><?php esc_html_e( 'Total', 'woocommerce' ); ?></span>
+		<span class="text-lg font-bold"><?php esc_html_e( 'Total', 'storestack-checkout-for-woocommerce' ); ?></span>
 		
 		<div class="flex items-baseline gap-2">
 			<span class="text-xs font-semibold text-neutral-500 uppercase tracking-wider">
 				<?php echo esc_html( get_woocommerce_currency() ); ?>
 			</span>
-			<span class="text-xl font-bold tracking-tight whitespace-nowrap">
+			<span class="text-right text-xl font-bold [&_strong]:font-bold tracking-tight [&_small]:block [&_small]:text-xs [&_small]:font-normal [&_small]:text-neutral-500">
 				<?php wc_cart_totals_order_total_html(); ?>
 			</span>
 		</div>
 	</div>
 
-	<?php do_action( 'woocommerce_review_order_after_order_total' ); ?>
+	<?php Helpers::render_table_safe_hook( 'woocommerce_review_order_after_order_total' ); ?>
 
 </div>

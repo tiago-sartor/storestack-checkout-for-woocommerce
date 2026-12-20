@@ -1,17 +1,40 @@
 /**
  * index.ts
- * Main entry point for assets/js/frontend.js
- * Initializes all core checkout UI modules on DOMContentLoaded.
+ * Main entry point for assets/js/checkout.js
+ * Initializes all core checkout UI modules safely even under delayed/deferred script execution.
  */
 
 import { initCoupon } from './coupon';
-import { initLoginDialog, preventEnterSubmit, initMobileTotalSync } from './ui';
+import { initLoadingSpinner } from './spinner';
+import {
+    initAddressLayoutSync,
+    initCheckoutNoticesSlot,
+    initLoginDialog,
+    initOrderNotesToggle,
+    preventEnterSubmit,
+    initMobileTotalSync,
+} from './ui';
 import { initCheckoutValidation } from './validation';
 
-document.addEventListener('DOMContentLoaded', () => {
+let initialized = false;
+
+function initStoreStackCheckout(): void {
+    if (initialized) return;
+    initialized = true;
+
+    initCheckoutNoticesSlot();
+    initLoadingSpinner();
+    initAddressLayoutSync();
     initCheckoutValidation();
     initLoginDialog();
+    initOrderNotesToggle();
     preventEnterSubmit();
     initMobileTotalSync();
     initCoupon();
-});
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initStoreStackCheckout, { once: true });
+} else {
+    initStoreStackCheckout();
+}
