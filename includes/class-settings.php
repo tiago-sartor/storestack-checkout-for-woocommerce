@@ -143,6 +143,7 @@ class Settings {
 			'custom_css'                => '',
 
 			// Checkout Experience.
+			'enable_express_checkout'   => 'yes',
 			'enable_coupons'            => 'yes',
 			'enable_order_notes'        => 'yes',
 			'enable_privacy_policy'     => 'yes',
@@ -161,10 +162,11 @@ class Settings {
 	/**
 	 * Retrieve all stored settings merged with defaults.
 	 *
+	 * @param bool $bypass_cache Whether to bypass the per-request static cache.
 	 * @return array<string, string>
 	 */
-	public static function get_stored_settings(): array {
-		if ( null !== self::$cached_settings ) {
+	public static function get_stored_settings( bool $bypass_cache = false ): array {
+		if ( ! $bypass_cache && null !== self::$cached_settings ) {
 			return self::$cached_settings;
 		}
 
@@ -192,10 +194,13 @@ class Settings {
 		 * @param array<string, string> $settings Merged settings array.
 		 */
 		$filtered_settings = apply_filters( 'storestack_checkout_settings', $settings );
-		/* @phpstan-ignore function.alreadyNarrowedType */
-		self::$cached_settings = is_array( $filtered_settings ) ? $filtered_settings : $settings;
+		$settings          = is_array( $filtered_settings ) ? $filtered_settings : $settings;
 
-		return self::$cached_settings;
+		if ( ! $bypass_cache ) {
+			self::$cached_settings = $settings;
+		}
+
+		return $settings;
 	}
 
 	/**
@@ -250,7 +255,9 @@ class Settings {
 		 *
 		 * @param array<string, array{id: string, label: string, icon: string, description: string}> $tabs Associative array of tabs.
 		 */
-		return apply_filters( 'storestack_checkout_settings_tabs', $tabs );
+		$filtered_tabs = apply_filters( 'storestack_checkout_settings_tabs', $tabs );
+
+		return is_array( $filtered_tabs ) ? $filtered_tabs : $tabs;
 	}
 
 	/**
@@ -336,6 +343,7 @@ class Settings {
 		}
 
 		// Checkout experience fields.
+		$sanitized['enable_express_checkout']  = isset( $raw['enable_express_checkout'] ) && 'yes' === $raw['enable_express_checkout'] ? 'yes' : 'no';
 		$sanitized['enable_coupons']           = isset( $raw['enable_coupons'] ) && 'yes' === $raw['enable_coupons'] ? 'yes' : 'no';
 		$sanitized['enable_order_notes']       = isset( $raw['enable_order_notes'] ) && 'yes' === $raw['enable_order_notes'] ? 'yes' : 'no';
 		$sanitized['enable_privacy_policy']    = isset( $raw['enable_privacy_policy'] ) && 'yes' === $raw['enable_privacy_policy'] ? 'yes' : 'no';
@@ -360,7 +368,10 @@ class Settings {
 		 * @param array<string, string> $final Final sanitized settings array.
 		 * @param array<string, mixed>  $raw   Raw submitted POST values.
 		 */
-		$final = apply_filters( 'storestack_checkout_pre_save_settings', $final, $raw );
+		$filtered_final = apply_filters( 'storestack_checkout_pre_save_settings', $final, $raw );
+		if ( is_array( $filtered_final ) ) {
+			$final = $filtered_final;
+		}
 
 		update_option( self::SETTINGS_KEY, $final );
 		self::clear_settings_cache();
@@ -474,13 +485,15 @@ class Settings {
 			$existing
 		);
 
-		foreach ( $preserved_keys as $key ) {
-			if ( isset( $existing[ $key ] ) ) {
-				$defaults[ $key ] = $existing[ $key ];
+		if ( is_array( $preserved_keys ) ) {
+			foreach ( $preserved_keys as $key ) {
+				if ( is_string( $key ) && isset( $existing[ $key ] ) && is_scalar( $existing[ $key ] ) ) {
+					$defaults[ $key ] = (string) $existing[ $key ];
+				}
 			}
 		}
 
-		update_option( self::SETTINGS_KEY, $defaults, false );
+		update_option( self::SETTINGS_KEY, $defaults );
 		self::clear_settings_cache();
 	}
 
@@ -645,14 +658,14 @@ class Settings {
 						<span class="sscfw-footer-hint"><?php esc_html_e( 'Remember to save changes after editing any tab.', 'storestack-checkout-for-woocommerce' ); ?></span>
 					</div>
 					<div class="sscfw-footer-bar-right">
-						<button type="submit" name="sscfw_reset_defaults" value="1" class="sscfw-btn sscfw-btn-outline-danger" id="sscfw-reset-btn">
-							<?php esc_html_e( 'Reset to Defaults', 'storestack-checkout-for-woocommerce' ); ?>
-						</button>
 						<button type="submit" class="sscfw-btn sscfw-btn-primary sscfw-btn-lg">
 							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 								<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
 							</svg>
 							<span><?php esc_html_e( 'Save Changes', 'storestack-checkout-for-woocommerce' ); ?></span>
+						</button>
+						<button type="submit" name="sscfw_reset_defaults" value="1" class="sscfw-btn sscfw-btn-outline-danger" id="sscfw-reset-btn">
+							<?php esc_html_e( 'Reset to Defaults', 'storestack-checkout-for-woocommerce' ); ?>
 						</button>
 					</div>
 				</div>
@@ -992,6 +1005,20 @@ class Settings {
 				</div>
 			</div>
 			<div class="sscfw-card-body">
+				<!-- Express Checkout -->
+				<div class="sscfw-field-row">
+					<div class="sscfw-field-label-col">
+						<label for="sscfw_enable_express_checkout" class="sscfw-label"><?php esc_html_e( 'Enable Express Checkout', 'storestack-checkout-for-woocommerce' ); ?></label>
+						<p class="sscfw-desc"><?php esc_html_e( 'Display express wallet buttons (such as Apple Pay, Google Pay, Link, and PayPal) above the contact form when enabled in your payment gateways.', 'storestack-checkout-for-woocommerce' ); ?></p>
+					</div>
+					<div class="sscfw-field-control-col">
+						<label class="sscfw-switch">
+							<input type="checkbox" id="sscfw_enable_express_checkout" name="sscfw_settings[enable_express_checkout]" value="yes" <?php checked( $settings['enable_express_checkout'], 'yes' ); ?>>
+							<span class="sscfw-slider"></span>
+						</label>
+					</div>
+				</div>
+
 				<!-- Coupons Section -->
 				<div class="sscfw-toggle-field">
 					<div class="sscfw-toggle-field-header">
@@ -1392,6 +1419,11 @@ class Settings {
 				'title'     => __( 'Payment & Actions', 'storestack-checkout-for-woocommerce' ),
 				'selectors' => array(
 					array(
+						'selector'    => '.storestack-express-checkout',
+						'description' => __( 'Express Checkout wallet card and OR divider rendered above Contact Information when supported wallet buttons load.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.storestack-express-checkout__buttons', '.storestack-express-checkout__divider' ),
+					),
+					array(
 						'selector'    => '#payment',
 						'description' => __( 'Payment section wrapper containing available payment gateways, terms, and submit actions.', 'storestack-checkout-for-woocommerce' ),
 						'related'     => array( '.wc_payment_methods' ),
@@ -1404,6 +1436,16 @@ class Settings {
 					array(
 						'selector'    => '.payment_box',
 						'description' => __( 'Expandable description or payment fields panel rendered inside the selected gateway.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'selector'    => '.woocommerce-SavedPaymentMethods',
+						'description' => __( 'Saved cards and payment tokens list rendered by gateways supporting tokenization or vaulting.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.woocommerce-SavedPaymentMethods-saveNew' ),
+					),
+					array(
+						'selector'    => '.ppc-button-wrapper',
+						'description' => __( 'Full-width PayPal Smart Buttons container rendered directly beneath the payment section.', 'storestack-checkout-for-woocommerce' ),
+						'related'     => array( '.ppcp-dcc-order-button' ),
 					),
 					array(
 						'selector'    => '.woocommerce-terms-and-conditions-wrapper',
@@ -1602,6 +1644,12 @@ class Settings {
 						'params'      => '$template_path',
 						'description' => __( 'Replace the footer template file rendered on checkout and pay-for-order screens.', 'storestack-checkout-for-woocommerce' ),
 					),
+					array(
+						'name'        => 'storestack_checkout_express_checkout',
+						'type'        => 'action',
+						'params'      => '',
+						'description' => __( 'Fires inside the Express Checkout card above Contact Information to render wallet buttons.', 'storestack-checkout-for-woocommerce' ),
+					),
 				),
 			),
 			array(
@@ -1612,6 +1660,12 @@ class Settings {
 						'type'        => 'filter',
 						'params'      => '$css, $settings',
 						'description' => __( 'Filter or append to the generated inline CSS output on checkout and thank-you pages.', 'storestack-checkout-for-woocommerce' ),
+					),
+					array(
+						'name'        => 'storestack_checkout_stripe_appearance',
+						'type'        => 'filter',
+						'params'      => '$appearance, $settings',
+						'description' => __( 'Filter the Stripe Elements Appearance API configuration synced with StoreStack design tokens.', 'storestack-checkout-for-woocommerce' ),
 					),
 					array(
 						'name'        => 'storestack_checkout_enqueue_scripts',

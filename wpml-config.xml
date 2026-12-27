@@ -1,0 +1,12 @@
+<wpml-config>
+	<admin-texts>
+		<key name="sscfw_settings">
+			<key name="header_title" />
+			<key name="checkout_badge_text" />
+			<key name="footer_text" />
+			<key name="thankyou_title" />
+			<key name="thankyou_message" />
+			<key name="order_info_message" />
+		</key>
+	</admin-texts>
+</wpml-config>

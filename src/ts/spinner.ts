@@ -22,7 +22,7 @@ const BLOCKED_SECTIONS_SELECTOR = [
 
 /**
  * Block the order summary section using WooCommerce's native blockUI.
- * Used by non-jQuery fetch requests such as coupon application.
+ * Used by non-jQuery fetch requests such as coupon apply/remove.
  */
 export function beginAjaxLoading(): void {
     if (typeof jQuery === 'undefined') return;
@@ -38,14 +38,14 @@ export function endAjaxLoading(): void {
 }
 
 /**
- * Clear any lingering blockUI overlays or `.processing` state when the browser
- * restores the checkout page from the back-forward cache.
+ * Clear any lingering blockUI overlays or `.processing` classes when the browser
+ * restores a checkout or pay-for-order page from the back-forward cache.
  */
 export function initLoadingSpinner(): void {
     window.addEventListener('pageshow', (event) => {
         if (!event.persisted || typeof jQuery === 'undefined') return;
 
         jQuery(BLOCKED_SECTIONS_SELECTOR).unblock?.();
-        jQuery('form.checkout').removeClass('processing');
+        jQuery(BLOCKED_SECTIONS_SELECTOR).removeClass('processing');
     });
 }

@@ -12,14 +12,6 @@ declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
 
 $fields = $checkout->get_checkout_fields( 'billing' );
-// Sort fields by priority.
-uasort(
-	$fields,
-	function ( array $a, array $b ): int {
-		return ( $a['priority'] ?? 999 ) <=> ( $b['priority'] ?? 999 );
-	}
-);
-
 $login_reminder_at_checkout = 'yes' === get_option( 'woocommerce_enable_checkout_login_reminder' );
 ?>
 
@@ -29,7 +21,7 @@ $login_reminder_at_checkout = 'yes' === get_option( 'woocommerce_enable_checkout
 
 	<!-- Contact Information -->
 	<div class="contact-info-section">
-		<div class="flex items-baseline justify-between mb-4">
+		<div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
 			<h2 class="text-lg font-semibold tracking-tight">
 				<?php esc_html_e( 'Contact information', 'storestack-checkout-for-woocommerce' ); ?>
 			</h2>
@@ -63,31 +55,33 @@ $login_reminder_at_checkout = 'yes' === get_option( 'woocommerce_enable_checkout
 	</div>
 
 	<!-- Billing / Address Information -->
-	<div class="woocommerce-billing-fields__field-wrapper">
+	<?php if ( ! empty( $fields ) ) : ?>
+		<div class="woocommerce-billing-fields__field-wrapper">
 
-		<?php if ( wc_ship_to_billing_address_only() && WC()->cart->needs_shipping() ) : ?>
-			<h2 class="text-lg font-semibold tracking-tight mb-4">
-				<?php esc_html_e( 'Billing &amp; Shipping', 'storestack-checkout-for-woocommerce' ); ?>
-			</h2>
-		<?php else : ?>
-			<h2 class="text-lg font-semibold tracking-tight mb-4">
-				<?php esc_html_e( 'Billing address', 'storestack-checkout-for-woocommerce' ); ?>
-			</h2>
-		<?php endif; ?>            
+			<?php if ( wc_ship_to_billing_address_only() && WC()->cart->needs_shipping() ) : ?>
+				<h2 class="text-lg font-semibold tracking-tight mb-4">
+					<?php esc_html_e( 'Billing &amp; Shipping', 'storestack-checkout-for-woocommerce' ); ?>
+				</h2>
+			<?php else : ?>
+				<h2 class="text-lg font-semibold tracking-tight mb-4">
+					<?php esc_html_e( 'Billing address', 'storestack-checkout-for-woocommerce' ); ?>
+				</h2>
+			<?php endif; ?>
 
-		<?php $layout_class = class_exists( 'Extra_Checkout_Fields_For_Brazil' ) ? 'layout-brazil' : 'layout-international'; ?>
-		<div class="checkout-fields-flow flex flex-wrap gap-3 <?php echo esc_attr( $layout_class ); ?>">
-			<?php
-			foreach ( $fields as $key => $field ) {
-				$field['placeholder'] = '';
-				$field['label_class'] = array();
-				$field['class'][]     = 'checkout-form-field';
+            <?php $layout_class = class_exists( 'Extra_Checkout_Fields_For_Brazil' ) ? 'layout-brazil' : 'layout-international'; ?>
+            <div class="checkout-fields-flow flex flex-wrap gap-3 <?php echo esc_attr( $layout_class ); ?>">
+                <?php
+                foreach ( $fields as $key => $field ) {
+                    $field['placeholder'] = '';
+                    $field['label_class'] = array();
+                    $field['class'][]     = 'checkout-form-field';
 
-				woocommerce_form_field( $key, $field, $checkout->get_value( $key ) ?? '' );
-			}
-			?>
+                    woocommerce_form_field( $key, $field, $checkout->get_value( $key ) ?? '' );
+                }
+                ?>
+            </div>
 		</div>
-	</div>
+	<?php endif; ?>
 
 	<!-- Create Account -->
 	<?php if ( ! is_user_logged_in() && $checkout->is_registration_enabled() ) : ?>

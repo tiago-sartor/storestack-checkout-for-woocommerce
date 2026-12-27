@@ -5,14 +5,16 @@
  */
 
 import { initCoupon } from './coupon';
+import { initGatewayIntegrations } from './gateways';
 import { initLoadingSpinner } from './spinner';
 import {
     initAddressLayoutSync,
     initCheckoutNoticesSlot,
     initLoginDialog,
-    initOrderNotesToggle,
-    preventEnterSubmit,
     initMobileTotalSync,
+    initOrderNotesToggle,
+    initOrderSummaryAccordion,
+    preventEnterSubmit,
 } from './ui';
 import { initCheckoutValidation } from './validation';
 
@@ -23,7 +25,9 @@ function initStoreStackCheckout(): void {
     initialized = true;
 
     initCheckoutNoticesSlot();
+    initOrderSummaryAccordion();
     initLoadingSpinner();
+    initGatewayIntegrations();
     initAddressLayoutSync();
     initCheckoutValidation();
     initLoginDialog();

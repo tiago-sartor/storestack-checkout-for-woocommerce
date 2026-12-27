@@ -1,132 +1,173 @@
 /**
  * validation.ts
- * Client-side field validation utilities and text formatters.
+ * Client-side field validation utilities aligned with WooCommerce 11.x and Brazilian Market rules.
  */
+
+import { isCouponActionInProgress } from './coupon';
 
 type ErrorType = 'required' | 'invalid';
+type CheckoutField = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+interface BrazilianFieldConfig {
+    id: string;
+    validate: (value: string) => boolean;
+}
+
+const CHECKOUT_FIELD_SELECTOR = [
+    '.checkout-form-field input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"])',
+    '.checkout-form-field select',
+    '.checkout-form-field textarea',
+].join(', ');
+
+const BRAZILIAN_PHONE_FIELD_IDS = new Set(['billing_phone', 'billing_cellphone']);
+
+const BRAZILIAN_FIELD_IDS = [
+    'billing_cpf',
+    'billing_cnpj',
+    'billing_phone',
+    'billing_cellphone',
+    'billing_postcode',
+    'shipping_postcode',
+] as const;
 
 /**
- * Show a field error message in the dedicated <span data-error-for="fieldId"> element.
- * If no such element exists the error is silently ignored.
- *
- * @param type - The kind of validation error to display.
- * @param fieldId - The field ID used to locate its error message element.
- * @param field - The target field element.
- * @returns Nothing.
+ * Update space-separated `aria-describedby` tokens without clobbering unrelated description IDs.
+ */
+function updateAriaDescribedBy(field: CheckoutField, addId: string | null, removeId: string | null): void {
+    const existing = (field.getAttribute('aria-describedby') ?? '')
+        .split(/\s+/)
+        .filter((token) => token !== '' && token !== removeId);
+
+    if (addId && !existing.includes(addId)) {
+        existing.push(addId);
+    }
+
+    if (existing.length > 0) {
+        field.setAttribute('aria-describedby', existing.join(' '));
+    } else {
+        field.removeAttribute('aria-describedby');
+    }
+}
+
+/**
+ * Remove WooCommerce 11.x inline server-error elements inside the same `.form-row`
+ * so client and server validation messages never stack on top of each other.
+ */
+function clearWooCommerceInlineError(field: CheckoutField): void {
+    const row = field.closest('.form-row');
+    if (!row) return;
+
+    row.querySelectorAll<HTMLElement>('.checkout-inline-error-message').forEach((wcError) => {
+        if (wcError.id) {
+            updateAriaDescribedBy(field, null, wcError.id);
+        }
+        wcError.remove();
+    });
+}
+
+/**
+ * Show a field error message in the dedicated `<span data-error-for="fieldId">` element.
  */
 export function showError(type: ErrorType, fieldId: string, field: CheckoutField): void {
+    clearWooCommerceInlineError(field);
+
     const escaped = CSS.escape(fieldId);
     let el = document.querySelector<HTMLSpanElement>(`span[data-error-for="${escaped}"]`);
+    const row = field.closest('.form-row');
 
-    if (!el) {
+    if (!el && row) {
         el = document.createElement('span');
         el.dataset.errorFor = fieldId;
         el.id = `${fieldId}_error`;
         el.hidden = true;
         el.setAttribute('aria-live', 'polite');
         el.classList.add('field-error');
-        field.closest('.form-row')?.append(el);
+        row.append(el);
+    }
+
+    if (!el) return;
+
+    if (row) {
+        row.classList.remove('woocommerce-validated');
+        row.classList.add('woocommerce-invalid');
     }
 
     el.textContent = formatErrorMessage(type, fieldLabel(field));
     el.hidden = false;
     field.setAttribute('aria-invalid', 'true');
-    field.setAttribute('aria-describedby', el.id);
+    updateAriaDescribedBy(field, el.id, null);
 }
 
 /**
  * Format a localized validation message for a field label.
- *
- * @param type - The kind of validation error to format.
- * @param label - The human-readable field label to insert.
- * @returns The formatted validation message.
  */
 function formatErrorMessage(type: ErrorType, label: string): string {
     const i18n = window.storeStackCheckout?.i18n?.validation;
-    const message = i18n?.[type] || (type === 'required' ? '%s is required.' : '%s is invalid.');
-    return message.replace('%s', label);
+    const template = i18n?.[type] || (type === 'required' ? '%s is required.' : '%s is invalid.');
+    const safeLabel = label.trim() || 'This field';
+    return template.replace('%s', safeLabel);
 }
 
 /**
- * Clear a field error previously set by showError.
- *
- * @param fieldId - The field ID used to locate its error message element.
- * @param field - The target field element.
- * @returns Nothing.
+ * Clear both StoreStack's `.field-error` and any WooCommerce `.checkout-inline-error-message`.
  */
 export function clearError(fieldId: string, field: CheckoutField): void {
+    clearWooCommerceInlineError(field);
     if (!fieldId) return;
+
     const escaped = CSS.escape(fieldId);
     const el = document.querySelector<HTMLSpanElement>(`span[data-error-for="${escaped}"]`);
+    const row = field.closest('.form-row');
+
+    row?.classList.remove(
+        'woocommerce-invalid',
+        'woocommerce-invalid-required-field',
+        'woocommerce-invalid-email',
+        'woocommerce-invalid-phone'
+    );
 
     if (el) {
         el.textContent = '';
         el.hidden = true;
         field.removeAttribute('aria-invalid');
-        field.removeAttribute('aria-describedby');
+        updateAriaDescribedBy(field, null, el.id);
     }
 }
 
 /**
- * Validate an email address using a simple RFC-compliant regex.
- *
- * @param value - The email address to validate.
- * @returns Whether the value matches the expected email format.
+ * Validate an email address.
  */
 export function isValidEmail(value: string): boolean {
-    return /^[^\s@]+@(?:[^\s@.]+\.)+[^\s@.]{2,}$/.test(value.trim());
+    const trimmed = value.trim();
+    if (trimmed.includes('..')) return false;
+    return /^[^\s@]+@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/.test(trimmed);
 }
 
 /**
  * Validate a Brazilian CPF (Cadastro de Pessoas Físicas).
- * Strips non-digit characters before validation.
- *
- * @param value - The CPF value to validate.
- * @returns Whether the CPF has valid length and check digits.
  */
 export function isValidCPF(value: string): boolean {
     const cpf = value.replace(/\D/g, '');
     if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
 
-    /**
-     * Calculate a CPF check digit from a digit slice and starting weight.
-     *
-     * @param cpfSlice - The CPF digits included in the weighted sum.
-     * @param weight - The starting weight applied to the first digit.
-     * @returns The calculated check digit.
-     */
     const weightedSum = (cpfSlice: string, weight: number): number => {
         let total = 0;
         for (let i = 0; i < cpfSlice.length; i++) {
-            const digit = Number(cpfSlice.charAt(i));
-            total += digit * (weight - i);
+            total += Number(cpfSlice.charAt(i)) * (weight - i);
         }
-        let remainder = (total * 10) % 11;
-        if (remainder === 10 || remainder === 11) remainder = 0;
-        return remainder;
-    }
+        const remainder = (total * 10) % 11;
+        return remainder >= 10 ? 0 : remainder;
+    };
 
-    // Calculate first check digit (for positions 1..9)
-    const firstDigit = weightedSum(cpf.substring(0, 9), 10);
-    if (firstDigit !== Number(cpf.charAt(9))) {
+    if (weightedSum(cpf.substring(0, 9), 10) !== Number(cpf.charAt(9))) {
         return false;
     }
 
-    // Calculate second check digit (for positions 1..10)
-    const secondDigit = weightedSum(cpf.substring(0, 10), 11);
-    if (secondDigit !== Number(cpf.charAt(10))) {
-        return false;
-    }
-
-    return true;
+    return weightedSum(cpf.substring(0, 10), 11) === Number(cpf.charAt(10));
 }
 
 /**
- * Validate a Brazilian CNPJ (Cadastro Nacional da Pessoa Jurídica).
- * Strips non-alphanumeric characters before validation.
- *
- * @param value - The CNPJ value to validate.
- * @returns Whether the CNPJ has valid length and check digits.
+ * Validate a Brazilian CNPJ (supports numeric and Receita Federal 2026 alphanumeric base).
  */
 export function isValidCNPJ(value: string): boolean {
     const cnpj = String(value).toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -134,162 +175,140 @@ export function isValidCNPJ(value: string): boolean {
 
     const base = cnpj.substring(0, 12);
 
-    /**
-     * Calculate a CNPJ check digit from a character slice and its weights.
-     *
-     * @param cnpjSlice - The CNPJ characters included in the weighted sum.
-     * @param weights - The weights applied to each character.
-     * @returns The calculated check digit.
-     */
     const weightedSum = (cnpjSlice: string, weights: number[]): number => {
         let total = 0;
         for (let i = 0; i < cnpjSlice.length; i++) {
-            const char = cnpjSlice[i];
-            const value = char.charCodeAt(0) - 48;
-            total += value * weights[i];
+            total += (cnpjSlice.charCodeAt(i) - 48) * weights[i];
         }
         const remainder = total % 11;
         return remainder < 2 ? 0 : 11 - remainder;
     };
 
-    const firstDigitWeights = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-    const secondDigitWeights = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const firstWeights = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const secondWeights = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
 
-    // Calculate first check digit.
-    const firstDigit = weightedSum(base, firstDigitWeights);
+    const firstDigit = weightedSum(base, firstWeights);
+    const secondDigit = weightedSum(base + firstDigit.toString(), secondWeights);
 
-    // Append first check digit to the input and calculate second check digit.
-    const secondDigit = weightedSum(base + firstDigit.toString(), secondDigitWeights);
-
-    // Return both check digits as a string and compare with the last two digits of the input.
-    if ((firstDigit.toString() + secondDigit.toString()) === cnpj.substring(12)) {
-        return true;
-    }
-
-    return false;
+    return firstDigit.toString() + secondDigit.toString() === cnpj.substring(12);
 }
 
 /**
- * Validate a Brazilian phone number (accepts 10 or 11 digits after stripping formatting).
+ * Strip Brazilian trunk prefix leading zeroes from a phone number string
+ * while preserving formatting punctuation and non-BR international `+` numbers.
+ */
+export function stripLeadingZeroesFromBRPhone(value: string): string {
+    const strippedLocal = value.replace(/^(\s*\(?\s*)0+/, '$1');
+    if (strippedLocal !== value) {
+        return strippedLocal;
+    }
+
+    const strippedWithPlusCode = value.replace(/^(\s*\+55[\s(-]*)0+/, '$1');
+    if (strippedWithPlusCode !== value) {
+        return strippedWithPlusCode;
+    }
+
+    const digits = value.replace(/\D/g, '');
+    if (digits.length >= 12 && digits.startsWith('55')) {
+        return value.replace(/^(\s*55[\s(-]*)0+/, '$1');
+    }
+
+    return value;
+}
+
+/**
+ * Validate a Brazilian or international phone number, matching Extra_Checkout_Fields_For_Brazil_Phone::parse().
  *
- * @param value - The phone number to validate.
- * @returns Whether the number contains 10 or 11 digits.
+ * - International numbers prefixed with `+` (non-`+55`) follow E.164 length (8–15 digits).
+ * - Brazilian numbers strip leading trunk `0`s and optional `+55`/`55` country code,
+ *   requiring valid 2-digit DDD (`[1-9]{2}`) + 8 or 9 subscriber digits (`/^[1-9]{2}9?\d{8}$/`).
  */
 export function isValidBRPhone(value: string): boolean {
-    let digits = value
-        .replace(/\D/g, ''); // Remove non-digit characters
-    
-    // Remove country code if present
-    if (digits.length >= 12 && digits.startsWith('55')) {
-        digits = digits.slice(2);
+    const trimmed = stripLeadingZeroesFromBRPhone(value).trim();
+    const digits = trimmed.replace(/\D/g, '');
+    if (!digits) return false;
+
+    if (trimmed.startsWith('+') && !digits.startsWith('55')) {
+        return digits.length >= 8 && digits.length <= 15;
     }
 
-    return digits.length === 10 || digits.length === 11;
+    let national = digits;
+    if (national.length >= 12 && national.startsWith('55')) {
+        national = national.slice(2);
+    }
+
+    national = national.replace(/^0+/, '');
+
+    return /^[1-9]{2}9?\d{8}$/.test(national);
 }
 
 /**
- * Validate a Brazilian postcode (CEP) — 8 digits.
- *
- * @param value - The postcode to validate.
- * @returns Whether the postcode contains exactly 8 digits.
+ * Strip leading zeroes directly from a Brazilian phone input element while preserving caret position.
+ */
+function normalizeBRPhoneInput(field: HTMLInputElement): void {
+    const countryField = document.getElementById('billing_country') as HTMLSelectElement | HTMLInputElement | null;
+    if (countryField?.value !== 'BR') return;
+
+    const original = field.value;
+    const normalized = stripLeadingZeroesFromBRPhone(original);
+    if (normalized === original) return;
+
+    const start = field.selectionStart;
+    const end = field.selectionEnd;
+    const delta = original.length - normalized.length;
+
+    field.value = normalized;
+
+    if (start !== null && end !== null) {
+        field.setSelectionRange(Math.max(0, start - delta), Math.max(0, end - delta));
+    }
+}
+
+/**
+ * Validate a Brazilian postcode (CEP): strictly 8 digits with optional hyphen (`00000-000` or `00000000`).
  */
 export function isValidBRPostcode(value: string): boolean {
-    const digits = value.replace(/\D/g, '');
-    return digits.length === 8;
+    return /^\d{5}-?\d{3}$/.test(value.trim());
 }
-
-/**
- * Format text input with title-case capitalization.
- *
- * @param value - The text to normalize and capitalize.
- * @returns The normalized text with each word capitalized.
- */
-export function capitalizeWords(value: string): string {
-    return value
-        .trim()
-        .replace(/\s+/g, ' ')
-        .split(' ')
-        .map((word) =>
-            word.length > 0
-                ? word[0].toUpperCase() + word.slice(1).toLowerCase()
-                : word
-        )
-        .join(' ');
-}
-
-type CheckoutField = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
-
-interface BrazilianFieldConfig {
-    id: string;
-    validate?: (value: string) => boolean;
-}
-
-const REQUIRED_FIELD_SELECTOR = [
-    '.checkout-form-field input:not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="image"])',
-    '.checkout-form-field select',
-    '.checkout-form-field textarea',
-].join(', ');
 
 const brazilianConfigFields: BrazilianFieldConfig[] = [
-    {
-        id: 'billing_cpf',
-        validate: isValidCPF,
-    },
-    {
-        id: 'billing_cnpj',
-        validate: isValidCNPJ,
-    },
-    {
-        id: 'billing_phone',
-        validate: isValidBRPhone,
-    },
-    {
-        id: 'billing_cellphone',
-        validate: isValidBRPhone,
-    },
-    {
-        id: 'billing_postcode',
-        validate: isValidBRPostcode,
-    },
-    {
-        id: 'shipping_postcode',
-        validate: isValidBRPostcode,
-    },
+    { id: 'billing_cpf', validate: isValidCPF },
+    { id: 'billing_cnpj', validate: isValidCNPJ },
+    { id: 'billing_phone', validate: isValidBRPhone },
+    { id: 'billing_cellphone', validate: isValidBRPhone },
+    { id: 'billing_postcode', validate: isValidBRPostcode },
+    { id: 'shipping_postcode', validate: isValidBRPostcode },
 ];
 
 /**
- * Determine whether an element is an enabled, supported checkout field that is not hidden.
- *
- * @param element - The element to check.
- * @returns Whether the element is an eligible checkout field.
+ * Determine whether an element is an enabled, visible checkout field.
  */
 function isEligibleField(element: Element | null): element is CheckoutField {
     if (!(element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement)) {
         return false;
     }
 
-    if (element.disabled || (element instanceof HTMLInputElement &&
-        ['hidden', 'submit', 'button', 'reset', 'image'].includes(element.type))) {
+    if (
+        element.disabled ||
+        (element instanceof HTMLInputElement &&
+            ['hidden', 'submit', 'button', 'reset', 'image'].includes(element.type))
+    ) {
         return false;
     }
 
-    // Check if the field or its parent is hidden via display: 'none'.
     return element.checkVisibility();
 }
 
 /**
  * Determine whether a checkout field has a meaningful value.
- *
- * @param field - The checkout field to inspect.
- * @param form - The checkout form used to find related radio buttons.
- * @returns Whether the field or its associated radio group has a value.
  */
 function fieldHasValue(field: CheckoutField, form: HTMLFormElement): boolean {
     if (field instanceof HTMLInputElement) {
         if (field.type === 'checkbox') return field.checked;
         if (field.type === 'radio') {
-            return Array.from(form.querySelectorAll<HTMLInputElement>('input[type="radio"]'))
-                .some((radio) => radio.name === field.name && radio.checked);
+            return Array.from(form.querySelectorAll<HTMLInputElement>('input[type="radio"]')).some(
+                (radio) => radio.name === field.name && radio.checked
+            );
         }
         if (field.type === 'file') return field.files !== null && field.files.length > 0;
     }
@@ -302,88 +321,102 @@ function fieldHasValue(field: CheckoutField, form: HTMLFormElement): boolean {
 }
 
 /**
- * Get a normalized human-readable label for a checkout field.
- *
- * @param field - The checkout field whose label is needed.
- * @returns The associated label text, or an empty string if none is found.
+ * Extract clean human-readable label text, stripping WooCommerce's `.optional` suffix and trailing `*`.
  */
-function fieldLabel(field: CheckoutField): string {
-    const associatedLabel = Array.from(field.labels ?? [])
-        .map((label) => label.textContent)
-        .find((text) => text?.trim());
-    const wrapperLabel = field.closest('.form-row')?.querySelector('label')?.textContent;
-    return (associatedLabel || wrapperLabel || '')
+function extractCleanLabelText(labelEl: HTMLElement | null): string {
+    if (!labelEl) return '';
+    const clone = labelEl.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll('.optional, abbr.required, .screen-reader-text').forEach((node) => node.remove());
+    return (clone.textContent ?? '')
         .replace(/\s+/g, ' ')
         .replace(/\s*\*+\s*$/, '')
         .trim();
 }
 
 /**
+ * Get a normalized human-readable label for a checkout field.
+ */
+function fieldLabel(field: CheckoutField): string {
+    const associatedLabel = Array.from(field.labels ?? [])
+        .map((label) => extractCleanLabelText(label))
+        .find((text) => text !== '');
+    const wrapperLabel = extractCleanLabelText(field.closest('.form-row')?.querySelector('label') ?? null);
+    return associatedLabel || wrapperLabel || '';
+}
+
+/**
  * Determine whether a checkout field belongs to the shipping address.
- *
- * @param field - The checkout field to inspect.
- * @returns Whether its ID or name has the shipping prefix.
  */
 function isShippingField(field: CheckoutField): boolean {
     return field.id.startsWith('shipping_') || field.name.startsWith('shipping_');
 }
 
 /**
- * Validate eligible checkout fields, excluding shipping fields when shipping to another address is off.
- *
- * @param form - The checkout form containing the fields to validate.
- * @returns Whether all eligible fields pass validation.
+ * Read active person type value regardless of whether `#billing_persontype` is a `<select>` or radio group.
  */
-function validateFields(form: HTMLFormElement): boolean {
-    let valid = true;
-    const requiredFields = new Set<CheckoutField>();
-    const nativeConstraintFields = new Set<CheckoutField>();
-    const shipToDifferentAddress = form.querySelector<HTMLInputElement>('#ship-to-different-address-checkbox');
-    const validateShippingFields = shipToDifferentAddress?.checked;
+function getActivePersonType(form: HTMLFormElement): string {
+    const select = document.getElementById('billing_persontype');
+    if (isEligibleField(select)) {
+        return select.value;
+    }
 
-    /**
-     * Check whether a field should participate in this form validation pass.
-     *
-     * @param field - The element to check.
-     * @returns Whether it is eligible and enabled for this validation pass.
-     */
-    const shouldValidateField = (field: CheckoutField): field is CheckoutField => {
-        if (
-            !isEligibleField(field)
-            || ( !validateShippingFields && isShippingField(field) )
-        ) {
-            const id = field.type === 'radio' ? field.name : field.id;
-            clearError(id || '', field);
-            return false;
+    const checkedRadio = form.querySelector<HTMLInputElement>('input[name="billing_persontype"]:checked');
+    return checkedRadio && isEligibleField(checkedRadio) ? checkedRadio.value : '';
+}
+
+/**
+ * Determine whether a Brazilian validation rule should run for the given field and country.
+ */
+function shouldRunBrazilianRule(fieldId: string, isBrazil: boolean): boolean {
+    const config = window.storeStackCheckout?.brazilianValidation;
+
+    if (config) {
+        if (config.enabled === false) return false;
+        if (fieldId === 'billing_cpf' && config.validateCpf === false) return false;
+        if (fieldId === 'billing_cnpj' && config.validateCnpj === false) return false;
+
+        // CPF/CNPJ may apply outside Brazil when merchant disabled `only_brazil`.
+        if ((fieldId === 'billing_cpf' || fieldId === 'billing_cnpj') && config.onlyBrazil === false) {
+            return true;
         }
+    }
+
+    return isBrazil;
+}
+
+/**
+ * Validate a configured Brazilian field according to the selected person type.
+ */
+function validateBrazilianField(
+    field: CheckoutField,
+    fieldId: string,
+    brazilianFieldConfig: BrazilianFieldConfig,
+    personType: string
+): boolean {
+    if (
+        (personType && fieldId === 'billing_cpf' && personType !== '1') ||
+        (personType && fieldId === 'billing_cnpj' && personType !== '2')
+    ) {
+        clearError(fieldId, field);
         return true;
-    };
+    }
 
-    form.querySelectorAll('.validate-required').forEach((wrapper) => {
-        wrapper.querySelectorAll<CheckoutField>(REQUIRED_FIELD_SELECTOR).forEach((field) => {
-            if (shouldValidateField(field)) requiredFields.add(field);
-        });
-    });
-    form.querySelectorAll<CheckoutField>(REQUIRED_FIELD_SELECTOR).forEach((field) => {
-        if (!shouldValidateField(field) || !field.willValidate) return;
-        nativeConstraintFields.add(field);
-        if (field.required) requiredFields.add(field);
-    });
+    const value = field.value.trim();
+    if (!value) {
+        clearError(fieldId, field);
+        return true;
+    }
 
-    new Set([...requiredFields, ...nativeConstraintFields]).forEach((field) => {
-        if (!validateField(field, form, requiredFields.has(field))) valid = false;
-    });
+    if (brazilianFieldConfig.validate(value)) {
+        clearError(fieldId, field);
+        return true;
+    }
 
-    return valid;
+    return false;
 }
 
 /**
  * Validate a field's required value, native constraints, and configured Brazilian format.
- *
- * @param field - The checkout field to validate.
- * @param form - The checkout form containing the field.
- * @param required - Whether the field must have a value.
- * @returns Whether the field is valid.
  */
 function validateField(field: CheckoutField, form: HTMLFormElement, isRequired: boolean): boolean {
     const fieldId = field.type === 'radio' ? field.name : field.id;
@@ -412,17 +445,20 @@ function validateField(field: CheckoutField, form: HTMLFormElement, isRequired: 
     const brazilianFieldConfig = brazilianConfigFields.find((config) => config.id === field.id);
     if (brazilianFieldConfig) {
         const countryFieldId = field.id.startsWith('billing_') ? 'billing_country' : 'shipping_country';
-        const countryField = document.getElementById(countryFieldId) as HTMLSelectElement | null;
+        const countryField = document.getElementById(countryFieldId) as HTMLSelectElement | HTMLInputElement | null;
         const isBrazil = countryField?.value === 'BR';
-        if (isBrazil) {
-            const personType = document.getElementById('billing_persontype');
-            const personTypeValue = isEligibleField(personType) ? personType.value : '';
+
+        if (isBrazil && field instanceof HTMLInputElement && BRAZILIAN_PHONE_FIELD_IDS.has(field.id)) {
+            normalizeBRPhoneInput(field);
+        }
+
+        if (shouldRunBrazilianRule(field.id, isBrazil)) {
+            const personTypeValue = getActivePersonType(form);
             if (!validateBrazilianField(field, fieldId, brazilianFieldConfig, personTypeValue)) {
                 showError('invalid', fieldId, field);
                 return false;
             }
         }
-        
     }
 
     clearError(fieldId, field);
@@ -430,49 +466,51 @@ function validateField(field: CheckoutField, form: HTMLFormElement, isRequired: 
 }
 
 /**
- * Validate a configured Brazilian field according to the selected person type.
- *
- * @param field - The checkout field to validate.
- * @param fieldId - The field identifier (id or name)
- * @param brazilianFieldConfig - The field-specific Brazilian validation configuration.
- * @param personType - The selected person type value.
- * @returns Whether the field is valid for the selected person type.
+ * Validate all eligible checkout fields, excluding shipping fields when shipping to another address is off.
  */
-function validateBrazilianField(field: CheckoutField, fieldId: string, brazilianFieldConfig: BrazilianFieldConfig, personType: string): boolean {
-    if (
-        (personType && 'billing_cpf' === fieldId && personType !== '1') ||
-        (personType && 'billing_cnpj' === fieldId && personType !== '2')
-    ) {
-        clearError(fieldId, field);
+function validateFields(form: HTMLFormElement): boolean {
+    let valid = true;
+    const requiredFields = new Set<CheckoutField>();
+    const nativeConstraintFields = new Set<CheckoutField>();
+    const shipToDifferentAddress = form.querySelector<HTMLInputElement>('#ship-to-different-address-checkbox');
+    const validateShippingFields = shipToDifferentAddress ? shipToDifferentAddress.checked : true;
+
+    const shouldValidateField = (field: CheckoutField): field is CheckoutField => {
+        if (!isEligibleField(field) || (!validateShippingFields && isShippingField(field))) {
+            const id = field.type === 'radio' ? field.name : field.id;
+            clearError(id || '', field);
+            return false;
+        }
         return true;
-    }
+    };
 
-    const value = field.value.trim();
+    form.querySelectorAll('.validate-required').forEach((wrapper) => {
+        wrapper.querySelectorAll<CheckoutField>(CHECKOUT_FIELD_SELECTOR).forEach((field) => {
+            if (shouldValidateField(field)) requiredFields.add(field);
+        });
+    });
 
-    if (!value) {
-        clearError(fieldId, field);
-        return true;
-    }
+    form.querySelectorAll<CheckoutField>(CHECKOUT_FIELD_SELECTOR).forEach((field) => {
+        if (!shouldValidateField(field) || !field.willValidate) return;
+        nativeConstraintFields.add(field);
+        if (field.required) requiredFields.add(field);
+    });
 
-    if (brazilianFieldConfig.validate && brazilianFieldConfig.validate(value)) {
-        clearError(fieldId, field);
-        return true;
-    }
+    new Set([...requiredFields, ...nativeConstraintFields]).forEach((field) => {
+        if (!validateField(field, form, requiredFields.has(field))) valid = false;
+    });
 
-    return false;
+    return valid;
 }
 
 /**
- * Focus the field associated with the first displayed validation error.
- *
- * @param form - The checkout form containing the invalid field.
- * @returns Nothing.
+ * Focus the visible control associated with the first displayed validation error.
  */
 function focusFirstInvalidField(form: HTMLFormElement): void {
     const errors = form.querySelectorAll<HTMLSpanElement>('span[data-error-for]');
 
     for (const error of errors) {
-        if (!error.textContent?.trim()) continue;
+        if (error.hidden || !error.textContent?.trim()) continue;
 
         const fieldId = error.dataset.errorFor;
         if (!fieldId) continue;
@@ -482,84 +520,187 @@ function focusFirstInvalidField(form: HTMLFormElement): void {
             form.querySelector<HTMLElement>(`#${escaped}`) ??
             form.querySelector<HTMLElement>(`[name="${escaped}"]`);
 
-        if (field && field.checkVisibility()) {
-            field.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            field.focus({ preventScroll: true });
-            return;
+        if (!field || !field.checkVisibility()) continue;
+
+        const select2Target = field.classList.contains('select2-hidden-accessible')
+            ? field.closest('.form-row')?.querySelector<HTMLElement>('.select2-selection')
+            : null;
+        const focusTarget = select2Target ?? field;
+
+        focusTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        focusTarget.focus({ preventScroll: true });
+        return;
+    }
+}
+
+/**
+ * Clear stale validation errors on state and country-dependent fields inside a wrapper.
+ */
+function clearStaleCountryErrors(container: ParentNode): void {
+    const fieldIds = ['billing_state', 'shipping_state', ...BRAZILIAN_FIELD_IDS];
+
+    for (const id of fieldIds) {
+        const el = container.querySelector<CheckoutField>(`#${CSS.escape(id)}`);
+        if (el) {
+            clearError(id, el);
         }
     }
 }
 
 /**
- * Attach change and blur validation handlers to a checkout form.
- *
- * @param form - The checkout form receiving the handlers.
- * @returns Nothing.
+ * Attach live validation and country/person-type error-clearing handlers to a checkout form.
  */
 function attachFieldHandlers(form: HTMLFormElement): void {
-    /**
-     * Validate a required field when it changes or loses focus.
-     *
-     * @param event - The change or blur event.
-     * @returns Nothing.
-     */
-    const validate = (event: Event) => {
-        if (!(event.target instanceof Element)) return;
-
-        const field = event.target.closest(REQUIRED_FIELD_SELECTOR);
-        if (!isEligibleField(field) || !form.contains(field)) return;
-
-        const isRequired = field.required || field.closest('.validate-required') !== null;
-
-        validateField(field, form, isRequired);
+    const resolveTargetField = (target: unknown): CheckoutField | null => {
+        if (!(target instanceof Element)) return null;
+        const field = target.closest(CHECKOUT_FIELD_SELECTOR);
+        return isEligibleField(field) && form.contains(field) ? field : null;
     };
 
-    form.addEventListener('change', validate);
-    form.addEventListener('blur', validate, true);
-    (jQuery as any)(document.body).on('country_to_state_changed', validate);
+    const resolveEventField = (event: Event): CheckoutField | null => resolveTargetField(event.target);
+
+    const syncErrorAriaAndClasses = (field: CheckoutField): void => {
+        const fieldId = field.type === 'radio' ? field.name : field.id;
+        if (!fieldId) return;
+
+        const errorEl = document.querySelector<HTMLSpanElement>(`span[data-error-for="${CSS.escape(fieldId)}"]`);
+        if (!errorEl || errorEl.hidden) return;
+
+        const row = field.closest('.form-row');
+        if (row) {
+            row.classList.remove('woocommerce-validated');
+            row.classList.add('woocommerce-invalid');
+        }
+
+        field.setAttribute('aria-invalid', 'true');
+        updateAriaDescribedBy(field, errorEl.id, null);
+    };
+
+    const validateOnEvent = (event: Event): void => {
+        const field = resolveEventField(event);
+        if (!field) return;
+
+        queueMicrotask(() => {
+            const isRequired = field.required || field.closest('.validate-required') !== null;
+            validateField(field, form, isRequired);
+        });
+    };
+
+    // Live error clearing on input: once a previously invalid field becomes valid, clear immediately.
+    const clearValidOnInput = (event: Event): void => {
+        const field = resolveEventField(event);
+        if (!field) return;
+
+        const fieldId = field.type === 'radio' ? field.name : field.id;
+        if (!fieldId) return;
+
+        const errorEl = document.querySelector<HTMLSpanElement>(`span[data-error-for="${CSS.escape(fieldId)}"]`);
+        const hasVisibleError = Boolean(errorEl && !errorEl.hidden);
+        if (!hasVisibleError) return;
+
+        queueMicrotask(() => {
+            const isRequired = field.required || field.closest('.validate-required') !== null;
+            validateField(field, form, isRequired);
+        });
+    };
+
+    // Strip leading trunk zeroes from Brazilian phone fields in capture phase (before input masks).
+    form.addEventListener(
+        'input',
+        (event) => {
+            if (event.target instanceof HTMLInputElement && BRAZILIAN_PHONE_FIELD_IDS.has(event.target.id)) {
+                normalizeBRPhoneInput(event.target);
+            }
+        },
+        true
+    );
+
+    form.addEventListener('change', (event) => {
+        if (event.target instanceof Element && event.target.id === 'billing_persontype') {
+            ['billing_cpf', 'billing_cnpj'].forEach((id) => {
+                const docField = form.querySelector<CheckoutField>(`#${id}`);
+                if (docField) clearError(id, docField);
+            });
+        }
+
+        validateOnEvent(event);
+    });
+    form.addEventListener('blur', validateOnEvent, true);
+    form.addEventListener('focusout', validateOnEvent);
+    form.addEventListener('input', clearValidOnInput);
+
+    if (typeof jQuery !== 'undefined') {
+        jQuery(document.body).on('country_to_state_changed', (_event: unknown, _country: unknown, $wrapper: unknown) => {
+            const wrapperEl =
+                $wrapper && typeof $wrapper === 'object' && 0 in ($wrapper as Record<number, unknown>)
+                    ? (($wrapper as Record<number, unknown>)[0] as ParentNode | undefined)
+                    : undefined;
+            clearStaleCountryErrors(wrapperEl ?? form);
+        });
+
+        // Re-sync ARIA & invalid classes after WooCommerce's delegated validate_field handler runs.
+        jQuery(() => {
+            const $form = jQuery(form);
+            $form.on('validate focusout change input', (event: unknown) => {
+                const field = event instanceof Event ? resolveEventField(event) : null;
+                if (field) {
+                    syncErrorAriaAndClasses(field);
+                    return;
+                }
+
+                const resolved = resolveTargetField((event as { target?: unknown } | null)?.target);
+                if (resolved) {
+                    syncErrorAriaAndClasses(resolved);
+                }
+            });
+        });
+    }
 }
 
 /**
- * Attach capitalization handlers to name and address text fields.
- *
- * @param form - The checkout form receiving the handlers.
- * @returns Nothing.
- */
-// function attachCapitalizationHandlers(form: HTMLFormElement): void {
-//     const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-//         'input[id$="_first_name"], input[id$="_last_name"], input[id$="_address_1"], input[id$="_address_2"], input[id$="_city"], input[id$="_neighborhood"]'
-//     );
-
-//     fields.forEach((field) => {
-//         /**
-//          * Normalize and capitalize the current field value.
-//          *
-//          * @returns Nothing.
-//          */
-//         const capitalize = () => {
-//             field.value = capitalizeWords(field.value);
-//         };
-//         field.addEventListener('change', capitalize);
-//         field.addEventListener('blur', capitalize);
-//     });
-// }
-
-/**
- * Initialize checkout submission validation and field event handlers.
- *
- * @returns Nothing.
+ * Initialize checkout submission validation, in-flight update guards, and field event handlers.
  */
 export function initCheckoutValidation(): void {
     const form = document.querySelector<HTMLFormElement>('form.checkout, form.woocommerce-checkout');
     if (!form) return;
 
-    /**
-     * Stop submission and focus the first invalid field when validation fails.
-     *
-     * @param event - The checkout form submission event.
-     * @returns Nothing.
-     */
-    const handleSubmit = (event: SubmitEvent): void => {
+    const activeUpdateXhrs = new Set<unknown>();
+    let pendingUpdateCheckoutAt = 0;
+
+    if (typeof jQuery !== 'undefined') {
+        jQuery(document.body).on('update_checkout', () => {
+            pendingUpdateCheckoutAt = performance.now();
+        });
+
+        jQuery(document.body).on('updated_checkout checkout_error', () => {
+            pendingUpdateCheckoutAt = 0;
+        });
+
+        jQuery(document).on('ajaxSend', (_e: unknown, jqXhr: unknown, settings: unknown) => {
+            const url = (settings as { url?: string } | null)?.url ?? '';
+            if (url.includes('wc-ajax=update_order_review')) {
+                pendingUpdateCheckoutAt = 0;
+                activeUpdateXhrs.add(jqXhr);
+            }
+        });
+
+        jQuery(document).on('ajaxComplete', (_e: unknown, jqXhr: unknown) => {
+            activeUpdateXhrs.delete(jqXhr);
+        });
+    }
+
+    const isCheckoutUpdateInProgress = (): boolean =>
+        activeUpdateXhrs.size > 0 ||
+        (pendingUpdateCheckoutAt > 0 && performance.now() - pendingUpdateCheckoutAt < 250) ||
+        isCouponActionInProgress();
+
+    const guardSubmission = (event: Event): void => {
+        if (isCheckoutUpdateInProgress()) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
+
         try {
             if (validateFields(form)) return;
 
@@ -570,8 +711,23 @@ export function initCheckoutValidation(): void {
             console.error('Checkout client validation error:', error);
         }
     };
-    form.addEventListener('submit', handleSubmit, true);
+
+    const handlePlaceOrderClick = (event: MouseEvent): void => {
+        if (!(event.target instanceof Element)) return;
+        const trigger = event.target.closest('#place_order, .ppcp-dcc-order-button, .ppcp-axo-order-button');
+        if (!trigger) return;
+
+        guardSubmission(event);
+    };
+
+    form.addEventListener('submit', guardSubmission, true);
+    form.addEventListener('click', handlePlaceOrderClick, true);
+
+    if (typeof jQuery !== 'undefined') {
+        jQuery(() => {
+            jQuery(form).on('checkout_place_order', () => !isCheckoutUpdateInProgress());
+        });
+    }
 
     attachFieldHandlers(form);
-    // attachCapitalizationHandlers(form);
 }

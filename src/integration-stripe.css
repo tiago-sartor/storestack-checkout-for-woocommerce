@@ -1,0 +1,97 @@
+/* ── WooCommerce Stripe Payment Gateway ──────────────────────────────────────
+ * Styles UPE, Optimized Checkout Suite (OCS), legacy Elements, Link trigger,
+ * Express Checkout buttons, and post-purchase voucher/bank instructions using
+ * StoreStack design tokens.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+.payment_box[class*="payment_method_stripe"] {
+    & fieldset#wc-stripe-cc-form,
+    & .wc-credit-card-form,
+    & .wc-payment-form {
+        @apply m-0! border-0! p-0!;
+    }
+
+    & .form-row {
+        @apply mb-3 last:mb-0;
+    }
+
+    & #wc-stripe-upe-form,
+    & .wc-stripe-upe-element,
+    & #wc-stripe-payment-element {
+        @apply mt-2 w-full;
+    }
+
+    & #wc-stripe-currency-selector {
+        @apply mb-3!;
+    }
+
+    & .wc-stripe-sepa-mandate,
+    & .stripe-pf-guide {
+        @apply mt-3 text-xs leading-relaxed text-neutral-500;
+    }
+
+    /* Legacy Stripe Elements fields */
+    & #stripe-card-element,
+    & #stripe-exp-element,
+    & #stripe-cvc-element,
+    & .wc-stripe-elements-field {
+        @apply flex h-12 w-full items-center rounded-(--sscfw-input-radius) border border-neutral-300 bg-white px-3.5 transition-colors;
+
+        & > * {
+            @apply w-full;
+        }
+
+        &:focus-within,
+        &.StripeElement--focus {
+            @apply border-(--sscfw-accent-color) ring-1 ring-(--sscfw-accent-color);
+        }
+
+        &.StripeElement--invalid {
+            @apply border-red-500 ring-1 ring-red-500;
+        }
+    }
+
+    & .stripe-source-errors {
+        @apply mt-2 empty:hidden;
+    }
+}
+
+/* Stripe Optimized Checkout Suite (OCS) expanded state: preserve inner padding inside inset accent ring */
+#payment .payment_methods li.wc-stripe-optimized-checkout .payment_box.payment_method_stripe {
+    @apply p-4! sm:p-5!;
+
+    & > :not(#wc-stripe-upe-form) {
+        @apply px-0!;
+    }
+}
+
+/* Stripe Link modal trigger inside #billing_email_field */
+.stripe-gateway-checkout-email-field button.stripe-gateway-stripelink-modal-trigger {
+    @apply top-1/2! right-2! z-10! -translate-y-1/2!;
+}
+
+/* Stripe Express Checkout inside StoreStack Express Checkout slot */
+.storestack-express-checkout {
+    & .storestack-express-checkout__buttons {
+        & #wc-stripe-express-checkout-element,
+        & #wc-stripe-payment-request-wrapper,
+        & #wc-stripe-payment-request-button {
+            @apply m-0! w-full! p-0!;
+        }
+    }
+
+    & #wc-stripe-express-checkout-button-separator,
+    & #wc-stripe-payment-request-button-separator {
+        @apply hidden!;
+    }
+}
+
+/* Stripe post-purchase instructions (Boleto, OXXO, Multibanco, SEPA) */
+.thankyou-payment-instructions {
+    & .stripe-boleto-details,
+    & .stripe-oxxo-details,
+    & .stripe-multibanco-details,
+    & .wc-stripe-sepa-instructions {
+        @apply rounded-xl border border-neutral-300 bg-white p-4 text-sm text-neutral-700 sm:p-5;
+    }
+}

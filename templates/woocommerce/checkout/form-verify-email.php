@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 ?>
 
 <div class="mx-auto max-w-lg <?php echo is_order_received_page() ? 'py-6 sm:py-10' : 'px-4 py-10 sm:py-16'; ?>">
-    
+
 	<?php woocommerce_output_all_notices(); ?>
 
 	<form name="checkout" method="post" class="woocommerce-form woocommerce-verify-email space-y-6 rounded-2xl border border-neutral-300 bg-white p-6 shadow-2xs sm:p-8" action="<?php echo esc_url( $verify_url ); ?>">

@@ -42,6 +42,14 @@ jobs:
                     exit 1
                   fi
 
+                  WC_HEADER_MIN="$(grep -m1 -oP '^\s*\*\s*WC requires at least:\s*\K\S+' storestack-checkout.php | tr -d '\r' || true)"
+                  WC_CONST_MIN="$(grep -m1 -oP "const\s+MIN_WC_VERSION\s*=\s*'\K[^']+" storestack-checkout.php | tr -d '\r' || true)"
+
+                  if [ "${WC_HEADER_MIN}" != "${WC_CONST_MIN}" ]; then
+                    echo "::error::MIN_WC_VERSION (${WC_CONST_MIN:-missing}) in storestack-checkout.php does not match WC requires at least (${WC_HEADER_MIN:-missing})."
+                    exit 1
+                  fi
+
                   if [ -f readme.txt ]; then
                     README_VERSION="$(grep -m1 -oP '^Stable tag:\s*\K\S+' readme.txt | tr -d '\r' || true)"
                     if [ "${README_VERSION}" != "${TAG_VERSION}" ]; then

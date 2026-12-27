@@ -41,7 +41,7 @@ if ( ! empty( $order_fields ) ) :
 						class="size-4.5 cursor-pointer rounded-md border-neutral-300 accent-(--sscfw-accent-color)"
 						type="checkbox"
 						<?php checked( ! empty( $input_value ), true ); ?>
-						value="" />
+						value="1" />
 					<span class="font-medium"><?php esc_html_e( 'Add order notes or instructions', 'storestack-checkout-for-woocommerce' ); ?></span>
 				</label>
 
@@ -55,7 +55,7 @@ if ( ! empty( $order_fields ) ) :
 						name="<?php echo esc_attr( $key ); ?>"
 						id="<?php echo esc_attr( $key ); ?>"
 						rows="3"
-						placeholder="<?php echo esc_attr( $placeholder ); ?>"><?php echo esc_textarea( $input_value ); ?></textarea>
+						placeholder="<?php echo esc_attr( $placeholder ); ?>"><?php echo esc_textarea( (string) $input_value ); ?></textarea>
 				</div>
 				<?php
 			elseif ( 'order_comments' !== $key ) :

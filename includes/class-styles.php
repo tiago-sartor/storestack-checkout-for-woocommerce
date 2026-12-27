@@ -104,8 +104,8 @@ class Styles {
 		<?php
 		$css = (string) ob_get_clean();
 
-		// Minify whitespace.
-		$css = trim( preg_replace( '/\s+/', ' ', $css ) ?? $css );
+		// Trim per-line indentation without collapsing spaces inside quoted CSS strings.
+		$css = trim( preg_replace( '/^\s+|\s+$/m', '', $css ) ?? $css );
 
 		/**
 		 * Filters the rendered CSS styles before output.
@@ -117,7 +117,9 @@ class Styles {
 		 * @param string $css      Generated CSS rules.
 		 * @param array  $settings Style settings array.
 		 */
-		return apply_filters( 'storestack_checkout_custom_styles', $css, $settings );
+		$filtered_css = apply_filters( 'storestack_checkout_custom_styles', $css, $settings );
+
+		return is_string( $filtered_css ) ? Helpers::sanitize_custom_css( $filtered_css ) : $css;
 	}
 
 	/**

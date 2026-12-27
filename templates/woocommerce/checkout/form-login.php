@@ -26,23 +26,23 @@ if ( ! $registration_at_checkout && ! $login_reminder_at_checkout ) {
 <!-- HTML5 <dialog> — open/close managed by ui.ts -->
 <dialog
 	id="checkout-login-dialog"
-	class="transform transition-all transition-discrete duration-300 ease-in-out"
-	<?php echo isset( $_POST['login'] ) ? 'data-open="true"' : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing ?> 
+	class="transition-all transition-discrete duration-300 ease-in-out"
+	<?php echo isset( $_POST['login'] ) ? 'data-open="true"' : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing ?>
 	aria-labelledby="login-dialog-title"
-	aria-modal="true" >
+	aria-modal="true">
 
 	<form class="woocommerce-form woocommerce-form-login login fixed inset-x-4 top-1/2 mx-auto max-h-[90dvh] max-w-md -translate-y-1/2 overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" method="post">
 
 		<div class="flex items-center justify-between mb-6 pb-3 border-b border-neutral-100">
-			<h3 id="login-dialog-title" class="text-xl font-semibold">
+			<h2 id="login-dialog-title" class="text-xl font-semibold">
 				<?php esc_html_e( 'Login', 'storestack-checkout-for-woocommerce' ); ?>
-			</h3>
+			</h2>
 			<button
 				data-close-login-dialog
 				type="button"
 				class="p-1.5 -mr-1.5 text-neutral-400 hover:text-neutral-700 rounded-lg transition-colors cursor-pointer"
 				aria-label="<?php esc_attr_e( 'Close', 'storestack-checkout-for-woocommerce' ); ?>">
-				<svg class="size-6" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
+				<svg class="size-6" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true">
 					<path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"></path>
 				</svg>
 			</button>

@@ -19,6 +19,15 @@ defined( 'ABSPATH' ) || exit;
 
 $storestack_checkout_settings = Settings::get_stored_settings();
 $thankyou_message_enabled     = ! empty( $storestack_checkout_settings['enable_thankyou_message'] ) ? (string) $storestack_checkout_settings['enable_thankyou_message'] : 'no';
+
+$status = $order->get_status();
+$status_class = match ( $status ) {
+    'processing'            => 'bg-emerald-50 text-emerald-700 border-emerald-700',
+    'pending', 'on-hold'    => 'bg-yellow-50 text-yellow-700 border-yellow-700',
+    'completed', 'refunded' => 'bg-blue-50 text-blue-700 border-blue-700',
+    'cancelled', 'failed'   => 'bg-red-50 text-red-700 border-red-700',
+    default                 => 'bg-neutral-50 text-neutral-700 border-neutral-700',
+};
 ?>
 
 <div class="woocommerce-order">
@@ -52,7 +61,7 @@ $thankyou_message_enabled     = ! empty( $storestack_checkout_settings['enable_t
 
 					<div class="thankyou-order-failed flex flex-col items-center justify-center gap-4 rounded-2xl border border-red-300 bg-red-50 p-6 text-center">
 						<div class="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-red-700 bg-red-100 text-red-700">
-							<svg class="size-6.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+							<svg class="size-6.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
 								<path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
 							</svg>
 						</div>
@@ -91,15 +100,20 @@ $thankyou_message_enabled     = ! empty( $storestack_checkout_settings['enable_t
 					<!-- Header with Checkmark -->
 					<div class="thankyou-header flex items-center gap-4">
 						<div class="thankyou-header__checkmark flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-emerald-600 bg-emerald-50 text-emerald-600">
-							<svg class="size-7" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+							<svg class="size-7" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
 								<path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
 							</svg>
 						</div>
 						<div>
-							<span class="thankyou-header__order-number text-xs font-medium tracking-wide uppercase">
-								<?php /* translators: %s: Order number. */ ?>
-								<?php printf( esc_html__( 'Order #%s', 'storestack-checkout-for-woocommerce' ), esc_html( $order->get_order_number() ) ); ?>
-							</span>
+							<div class="flex flex-wrap items-center gap-2.5">
+								<span class="thankyou-header__order-number text-xs font-medium tracking-wide uppercase">
+									<?php /* translators: %s: Order number. */ ?>
+									<?php printf( esc_html__( 'Order #%s', 'storestack-checkout-for-woocommerce' ), esc_html( $order->get_order_number() ) ); ?>
+								</span>
+								<span class="thankyou-header__order-status inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium leading-tight <?php echo esc_attr( $status_class ) ?>">
+									<?php echo esc_html( wc_get_order_status_name( $order->get_status() ) ); ?>
+								</span>
+							</div>
 							<h1 class="thankyou-header__thankyou text-2xl sm:text-3xl font-bold tracking-tight mt-0.5">
 								<?php echo esc_html( ThankYou::main_greeting( $order ) ); ?>
 							</h1>
@@ -153,7 +167,7 @@ $thankyou_message_enabled     = ! empty( $storestack_checkout_settings['enable_t
 						class="mr-1.5 flex w-full items-center justify-center gap-1.5 py-2.5 text-center text-sm font-medium transition-colors sm:w-auto sm:justify-start sm:text-left"
 						href="<?php echo esc_url( wc_get_page_permalink( 'shop' ) ); ?>"
 						role="button">
-						<svg class="size-4 text-neutral-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+						<svg class="size-4 text-neutral-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
 							<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
 						</svg>
 						<span><?php esc_html_e( 'Return to shop', 'storestack-checkout-for-woocommerce' ); ?></span>

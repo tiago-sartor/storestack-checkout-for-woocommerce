@@ -12,7 +12,7 @@
  * Requires at least:    6.7
  * Requires Plugins:     woocommerce
  * WC requires at least: 11.2
- * WC tested up to:      11.3
+ * WC tested up to:      11.4
  * Requires PHP:         8.2
  *
  * @package StoreStackCheckoutForWooCommerce
@@ -30,6 +30,15 @@ defined( 'ABSPATH' ) || exit;
  * @since 1.0.0
  */
 class Loader {
+
+	/**
+	 * Minimum required WooCommerce version.
+	 *
+	 * Kept in sync with the "WC requires at least" plugin header.
+	 *
+	 * @var string
+	 */
+	private const MIN_WC_VERSION = '11.2';
 
 	/**
 	 * Singleton instance.
@@ -74,27 +83,6 @@ class Loader {
 	}
 
 	/**
-	 * Retrieve the minimum required WooCommerce version from the plugin header.
-	 *
-	 * @return string Minimum WooCommerce version, or empty string if unset.
-	 */
-	private function get_min_wc_version(): string {
-		static $min_wc_version = null;
-		if ( null !== $min_wc_version ) {
-			return $min_wc_version;
-		}
-
-		if ( ! function_exists( 'get_file_data' ) ) {
-			require_once ABSPATH . 'wp-includes/functions.php';
-		}
-
-		$headers        = get_file_data( __FILE__, array( 'wc_requires' => 'WC requires at least' ) );
-		$min_wc_version = trim( (string) ( $headers['wc_requires'] ?? '' ) );
-
-		return $min_wc_version;
-	}
-
-	/**
 	 * Display an admin notice when the active WooCommerce version is below the required minimum.
 	 */
 	public function render_wc_version_notice(): void {
@@ -102,11 +90,10 @@ class Loader {
 			return;
 		}
 
-		$min_wc_version = $this->get_min_wc_version();
-		$message        = sprintf(
+		$message = sprintf(
 			/* translators: %s: Minimum required WooCommerce version. */
 			__( 'StoreStack Checkout for WooCommerce requires WooCommerce %s or higher to run.', 'storestack-checkout-for-woocommerce' ),
-			$min_wc_version
+			self::MIN_WC_VERSION
 		);
 		?>
 		<div class="notice notice-error">
@@ -134,6 +121,12 @@ class Loader {
 
 		require_once $includes_dir . 'class-styles.php';
 		new Styles();
+
+		require_once $includes_dir . 'class-integration-stripe.php';
+		new Integration_Stripe();
+
+		require_once $includes_dir . 'class-integration-paypal.php';
+		new Integration_PayPal();
 	}
 
 	/**
@@ -144,8 +137,7 @@ class Loader {
 			return;
 		}
 
-		$min_wc_version = $this->get_min_wc_version();
-		if ( '' !== $min_wc_version && ( ! defined( 'WC_VERSION' ) || version_compare( \WC_VERSION, $min_wc_version, '<' ) ) ) {
+		if ( ! defined( 'WC_VERSION' ) || version_compare( \WC_VERSION, self::MIN_WC_VERSION, '<' ) ) {
 			add_action( 'admin_notices', array( $this, 'render_wc_version_notice' ) );
 			return;
 		}
@@ -153,10 +145,12 @@ class Loader {
 		$this->define_constants();
 		$this->load_classes();
 
-		$installed_version = get_option( 'sscfw_checkout_plugin_version' );
+		if ( is_admin() ) {
+			$installed_version = get_option( 'sscfw_checkout_plugin_version' );
 
-		if ( SSCFW_PLUGIN_VERSION !== $installed_version ) {
-			update_option( 'sscfw_checkout_plugin_version', SSCFW_PLUGIN_VERSION );
+			if ( SSCFW_PLUGIN_VERSION !== $installed_version ) {
+				update_option( 'sscfw_checkout_plugin_version', SSCFW_PLUGIN_VERSION );
+			}
 		}
 	}
 

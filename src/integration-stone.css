@@ -5,9 +5,9 @@
         @apply border-(--sscfw-accent-color) ring-1 ring-(--sscfw-accent-color);
     }
 
-    /* Base label */
+    /* Base label — override Pagar.me width: 100% so left-3.5 does not overflow right edge */
     & label {
-        @apply pointer-events-none absolute top-3.5 left-3.5 z-10 block! text-sm! text-neutral-500 transition-all duration-200 ease-in-out select-none;
+        @apply pointer-events-none absolute top-3.5 right-3.5 left-3.5 z-10 block! w-auto! truncate text-sm! text-neutral-500 transition-all duration-200 ease-in-out select-none;
     }
 
     /* Text input elements */
@@ -30,9 +30,14 @@
         }
     }
 
-    /* Select elements */
+    /* Select elements — reserve right padding for custom dropdown chevron */
     & select {
-        @apply h-12! w-full! cursor-pointer appearance-none bg-transparent px-3.5! pb-0! pt-4! text-base! text-neutral-900 focus:outline-none sm:text-sm!;
+        @apply h-12! w-full! cursor-pointer appearance-none bg-transparent pr-9! pb-0! pl-3.5! pt-4! text-base! text-neutral-900 focus:outline-none sm:text-sm!;
+    }
+
+    /* Installments info text sits cleanly below the floating label without overlap */
+    & .pagarme-installments-info {
+        @apply block border-b border-neutral-200 px-3.5 pt-6 pb-2 text-xs text-neutral-500;
     }
 
     /* Custom dropdown arrow only for select elements */
@@ -69,7 +74,7 @@
         }
 
         & label {
-            @apply pointer-events-none absolute top-3.5 left-3.5 z-10 block! text-sm! text-neutral-500 transition-all duration-200 ease-in-out select-none;
+            @apply pointer-events-none absolute top-3.5 right-3.5 left-3.5 z-10 block! w-auto! truncate text-sm! text-neutral-500 transition-all duration-200 ease-in-out select-none;
         }
 
         & input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {

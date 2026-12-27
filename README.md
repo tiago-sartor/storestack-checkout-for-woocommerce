@@ -28,15 +28,16 @@ Replace the default WooCommerce checkout and thank you pages with a modern, dist
 * **Smart Validation & Modern UX**: Floating-label checkout fields, instant client-side inline validation, native returning-customer login modal, dynamic address field layouts (International and Brazil), and a unified loading spinner during AJAX updates and payment submission.
 * **Brazilian Market on WooCommerce Support**: Built-in layout and styling optimizations for **Brazilian Market on WooCommerce** (Extra Checkout Fields for Brazil), including automatic Brazilian address row structure, field toggle styling, and clean Thank You page integration.
 * **Stone for WooCommerce Support**: Dedicated floating-label and container styling for **Stone for WooCommerce** (Pagar.me / Stone), covering credit card, two-card, Pix, and Boleto payment forms.
+* **Stripe & PayPal Payments Support**: Built-in compatibility and Express Checkout with automatic brand color sync and styling for **WooCommerce Stripe Payment Gateway** and **WooCommerce PayPal Payments**.
 * **WooCommerce Checkout Block & HPOS Compatible**: Automatically handles stores using the WooCommerce Checkout Block when the custom checkout is active, and declares full compatibility with WooCommerce High-Performance Order Storage (HPOS).
-* **Developer Friendly**: Built-in Custom CSS editor with a categorized CSS selector quick reference (with contextual tooltips) plus 18 dedicated filter and action hooks documented directly in the Advanced tab.
+* **Developer Friendly**: Built-in Custom CSS editor with a categorized CSS selector quick reference (with contextual tooltips) plus 20 dedicated filter and action hooks documented directly in the Advanced tab.
 
 ### Pro Features (Upcoming)
 
 A Pro version of **StoreStack Checkout for WooCommerce** is currently in development and planned to include:
 
 * **New Checkout Layouts & Templates**: Additional conversion-focused layouts such as multi-step and accordion checkouts, single-column express checkout, and selectable Thank You page templates.
-* **Expanded Payment & Plugin Integrations**: Dedicated styling and enhanced compatibility for popular gateways and extensions including **Stripe**, **Mercado Pago**, **PayPal Payments**, **PagBank / PagSeguro**, **WooCommerce Subscriptions**, **WooCommerce Germanized**, and leading checkout field editor plugins.
+* **Expanded Payment & Plugin Integrations**: Dedicated styling and enhanced compatibility for additional popular gateways and extensions including **WooCommerce Subscriptions**, **WooCommerce Germanized**, and leading checkout field editor plugins.
 * **Order Bumps & Post-Purchase Upsells**: High-converting one-click add-on offers inside the checkout summary and targeted cross-sells on the Thank You page.
 * **Checkout Field Manager & Conditional Logic**: Reorder, rename, hide, or create custom checkout fields with conditional display rules based on products, categories, cart totals, or shipping methods.
 * **Address Autocomplete & Postal Code Lookup**: Built-in Google Places address autocomplete and automatic Brazilian CEP lookup to speed up form completion on mobile and desktop.
@@ -48,6 +49,8 @@ A Pro version of **StoreStack Checkout for WooCommerce** is currently in develop
 Works with the following plugins:
 
 * **[WooCommerce](https://wordpress.org/plugins/woocommerce)**
+* **[WooCommerce Stripe Payment Gateway](https://wordpress.org/plugins/woocommerce-gateway-stripe)**
+* **[WooCommerce PayPal Payments](https://wordpress.org/plugins/woocommerce-paypal-payments)**
 * **[Brazilian Market on WooCommerce](https://wordpress.org/plugins/woocommerce-extra-checkout-fields-for-brazil)** (Extra Checkout Fields for Brazil)
 * **[Stone for WooCommerce](https://wordpress.org/plugins/pagarme-payments-for-woocommerce)**
 * **[StoreStack Attribute Fees for WooCommerce](https://wordpress.org/plugins/storestack-attribute-fees-for-woocommerce)**
@@ -111,7 +114,7 @@ Yes! Both templates have independent toggles under **WooCommerce > StoreStack Ch
 Yes! The plugin includes dedicated layout and styling support for **Brazilian Market on WooCommerce** (Extra Checkout Fields for Brazil) and **Stone for WooCommerce** (credit card, two-card, Pix, and Boleto).
 
 ### Can I customize the styling or extend the templates with code?
-Yes! The **Custom CSS** tab provides a built-in CSS editor with a grouped selector quick reference, and the **Advanced** tab documents all 18 dedicated filter and action hooks for overriding templates, styles, settings, and thank-you sections.
+Yes! The **Custom CSS** tab provides a built-in CSS editor with a grouped selector quick reference, and the **Advanced** tab documents all 20 dedicated filter and action hooks for overriding templates, styles, settings, and thank-you sections.
 
 ### Does this plugin support WooCommerce High-Performance Order Storage (HPOS)?
 Yes! The plugin declares full compatibility with WooCommerce HPOS (Custom Order Tables).

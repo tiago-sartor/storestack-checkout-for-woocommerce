@@ -1,0 +1,169 @@
+/* ── WooCommerce PayPal Payments ─────────────────────────────────────────────
+ * Styles ACDC v5 & SDK v6 hosted card fields, Fastlane (AXO), Pay Later
+ * messaging, vaulting checkbox, 3DS contingency lightbox layering, and
+ * full-width PayPal Smart Buttons / ACDC buttons directly beneath #payment.
+ * ────────────────────────────────────────────────────────────────────────── */
+
+.payment_box.payment_method_ppcp-credit-card-gateway {
+    & #wc-ppcp-credit-card-gateway-cc-form,
+    & .wc-credit-card-form {
+        @apply m-0! grid grid-cols-1 gap-3 border-0! p-0! sm:grid-cols-2;
+    }
+
+    & .form-row {
+        @apply m-0! w-full! p-0!;
+
+        &.form-row-wide {
+            @apply sm:col-span-2;
+        }
+
+        &.form-row-first,
+        &.form-row-last {
+            @apply sm:col-span-1;
+        }
+
+        &:not(.woocommerce-SavedPaymentMethods-saveNew) > label {
+            @apply mb-1.5 block text-xs font-medium text-neutral-700;
+        }
+    }
+
+    /* PayPal ACDC v5 hosted fields, optional cardholder name input, and SDK v6 hosted card fields */
+    & #ppcp-credit-card-gateway-card-number,
+    & #ppcp-credit-card-gateway-card-expiry,
+    & #ppcp-credit-card-gateway-card-cvc,
+    & #ppcp-credit-card-gateway-card-name,
+    & .ppcp-card-field,
+    & .ppcp-sdk-v6-card-field {
+        @apply m-0! flex h-12! w-full! items-center rounded-(--sscfw-input-radius)! border! border-neutral-300! bg-white! px-3.5! text-sm text-neutral-900 shadow-none! transition-colors;
+
+        &:focus-within,
+        &:focus,
+        &.braintree-hosted-fields-focused {
+            @apply border-(--sscfw-accent-color)! ring-1! ring-(--sscfw-accent-color)! outline-none!;
+        }
+
+        &.braintree-hosted-fields-invalid {
+            @apply border-red-500! ring-1! ring-red-500!;
+        }
+    }
+
+    /* SDK v6 copies computed padding from #ppcp-credit-card-gateway-card-* into its inner iframe input;
+     * zero out outer horizontal padding on .ppcp-sdk-v6-card-field to prevent double 28px inset. */
+    & .ppcp-sdk-v6-card-field {
+        @apply px-0!;
+    }
+
+    & .ppcp-credit-card-gateway-form-field.invalid {
+        & #ppcp-credit-card-gateway-card-number,
+        & #ppcp-credit-card-gateway-card-expiry,
+        & #ppcp-credit-card-gateway-card-cvc,
+        & #ppcp-credit-card-gateway-card-name,
+        & .ppcp-card-field,
+        & .ppcp-sdk-v6-card-field {
+            @apply border-red-500! ring-1! ring-red-500!;
+        }
+    }
+
+    & p:has(#ppcp-credit-card-vault),
+    & p:has(input.ppcp-credit-card-vault) {
+        @apply mt-1 flex items-center gap-2.5 text-sm text-neutral-700 sm:col-span-2;
+    }
+
+    & #ppcp-credit-card-vault,
+    & input.ppcp-credit-card-vault {
+        @apply size-4! shrink-0 cursor-pointer accent-(--sscfw-accent-color);
+    }
+}
+
+/* PayPal Fastlane (AXO) billing email wrapper & Continue / Submit buttons */
+#ppcp-axo-billing-email-field-wrapper {
+    & .woocommerce-input-wrapper {
+        @apply h-auto! border-0! bg-transparent! p-0! ring-0!;
+    }
+
+    & input[type="email"] {
+        @apply rounded-(--sscfw-input-radius) border border-neutral-300 bg-white;
+
+        &:focus {
+            @apply border-(--sscfw-accent-color) ring-1 ring-(--sscfw-accent-color);
+        }
+    }
+
+    & #ppcp-axo-billing-email-submit-button {
+        @apply h-12 cursor-pointer rounded-(--sscfw-button-radius)! bg-(--sscfw-primary-color)! px-5! text-sm! font-semibold! text-(--sscfw-primary-text-color)! shadow-xs transition-colors hover:bg-(--sscfw-primary-hover-color)!;
+    }
+}
+
+.ppcp-axo-order-button {
+    @apply float-none! mt-4 flex w-full! cursor-pointer items-center justify-center gap-2 rounded-(--sscfw-button-radius)! bg-(--sscfw-primary-color)! px-8! py-4! text-base! font-semibold! text-(--sscfw-primary-text-color)! shadow-sm transition-all hover:bg-(--sscfw-primary-hover-color)!;
+}
+
+[class*="payment_method_ppcp-"] .payment-method-icon img {
+    @apply h-5! w-auto max-w-24 object-contain;
+}
+
+/* Full-width PayPal Smart Buttons & wallet containers beneath #payment (never override PayPal's display:none) */
+.ppc-button-wrapper {
+    @apply mt-4 w-full empty:m-0! empty:hidden!;
+
+    /* Collapse margin when SDK v6 child wrapper is empty or inline-hidden (without display:none deadlock) */
+    &:not(:has(:not([style*="display: none"]):not([style*="display:none"]):not(:empty))) {
+        @apply m-0!;
+    }
+}
+
+/* Target PayPal v5 & SDK v6 button containers directly because SDK v6 and order-pay render
+ * card/Apple Pay/Google Pay wrappers as siblings outside .ppc-button-wrapper. */
+#ppc-button-ppcp-gateway,
+#ppc-button-ppcp-applepay,
+#ppc-button-ppcp-googlepay,
+#ppc-button-ppcp-card-button-gateway,
+#ppc-button-ppcp-gateway-v6,
+#ppc-button-ppcp-applepay-v6,
+#ppc-button-ppcp-googlepay-v6,
+#ppc-button-ppcp-card-button-gateway-v6 {
+    @apply w-full!;
+}
+
+:is(
+    #ppc-button-ppcp-applepay,
+    #ppc-button-ppcp-googlepay,
+    #ppc-button-ppcp-card-button-gateway,
+    #ppc-button-ppcp-applepay-v6,
+    #ppc-button-ppcp-googlepay-v6,
+    #ppc-button-ppcp-card-button-gateway-v6
+):not(.ppc-button-wrapper *):not(:empty):not([style*="display: none"]):not([style*="display:none"]) {
+    @apply mt-4;
+}
+
+/* Full-width PayPal ACDC submit button matching StoreStack primary button tokens without overriding inline display:none */
+.ppcp-dcc-order-button {
+    @apply float-none! mt-4 flex w-full! cursor-pointer items-center justify-center gap-2 rounded-(--sscfw-button-radius)! bg-(--sscfw-primary-color)! px-8! py-4! text-base! font-semibold! text-(--sscfw-primary-text-color)! shadow-sm transition-all hover:bg-(--sscfw-primary-hover-color)!;
+}
+
+/* Tighten Action Row top margin whenever PayPal natively hides #place_order */
+.place-order:has(#place_order.ppcp-hidden),
+.place-order:has(#place_order[style*="display: none"]),
+.place-order:has(#place_order[style*="display:none"]) {
+    & > div {
+        @apply mt-4!;
+    }
+}
+
+/* Ensure PayPal 3DS contingency lightbox sits above StoreStack's z-1040 blockUI overlay */
+.payments-sdk-contingency-handler {
+    z-index: 1050 !important;
+}
+
+/* Pay Later messaging & empty reCAPTCHA wrapper cleanup */
+.ppcp-messages {
+    @apply mt-2 text-xs leading-relaxed;
+}
+
+#wc-ppcp-paylater-msg-checkout + #wc-ppcp-paylater-msg-checkout {
+    @apply hidden!;
+}
+
+#ppcp-recaptcha-v2-container:empty {
+    @apply m-0! hidden!;
+}

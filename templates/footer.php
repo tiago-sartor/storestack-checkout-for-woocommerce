@@ -24,6 +24,7 @@ $storestack_checkout_footer_text_enabled = ! empty( $storestack_checkout_setting
 			<li class="inline-flex">
 				<a class="underline transition-colors" href="<?php echo esc_url( get_permalink( $storestack_checkout_terms_page_id ) ); ?>" target="_blank" rel="noopener noreferrer">
 					<?php esc_html_e( 'Terms and Conditions', 'storestack-checkout-for-woocommerce' ); ?>
+					<span class="sr-only"><?php esc_html_e( '(opens in a new tab)', 'storestack-checkout-for-woocommerce' ); ?></span>
 				</a>
 			</li>
 		<?php endif; ?>
@@ -32,6 +33,7 @@ $storestack_checkout_footer_text_enabled = ! empty( $storestack_checkout_setting
 			<li class="inline-flex">
 				<a class="underline transition-colors" href="<?php echo esc_url( get_privacy_policy_url() ); ?>" target="_blank" rel="noopener noreferrer">
 					<?php esc_html_e( 'Privacy Policy', 'storestack-checkout-for-woocommerce' ); ?>
+					<span class="sr-only"><?php esc_html_e( '(opens in a new tab)', 'storestack-checkout-for-woocommerce' ); ?></span>
 				</a>
 			</li>
 		<?php endif; ?>

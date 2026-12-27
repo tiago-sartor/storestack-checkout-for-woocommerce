@@ -12,13 +12,6 @@ declare(strict_types=1);
 defined( 'ABSPATH' ) || exit;
 
 $fields = $checkout->get_checkout_fields( 'shipping' );
-// Sort fields by priority.
-uasort(
-	$fields,
-	function ( array $a, array $b ): int {
-		return ( $a['priority'] ?? 999 ) <=> ( $b['priority'] ?? 999 );
-	}
-);
 ?>
 
 <div class="relative woocommerce-shipping-fields">

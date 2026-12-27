@@ -4,7 +4,7 @@
  *
  * @see https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
- * @version 11.2.2
+ * @version 11.4.0
  */
 
 declare(strict_types=1);
@@ -31,7 +31,7 @@ $include_taxes = WC()->cart->display_prices_including_tax();
 		foreach ( WC()->cart->get_cart() as $cart_item_key => $cart_item ) {
 			$_product = apply_filters( 'woocommerce_cart_item_product', $cart_item['data'], $cart_item, $cart_item_key );
 
-			if ( $_product && $_product->exists() && $cart_item['quantity'] > 0 && apply_filters( 'woocommerce_checkout_cart_item_visible', true, $cart_item, $cart_item_key ) ) {
+			if ( $_product instanceof \WC_Product && $_product->exists() && $cart_item['quantity'] > 0 && apply_filters( 'woocommerce_checkout_cart_item_visible', true, $cart_item, $cart_item_key ) ) {
 				/**
 				 * Filter the product name for the cart item.
 				 *
@@ -60,11 +60,12 @@ $include_taxes = WC()->cart->display_prices_including_tax();
 					<!-- Details & Price -->
 					<div class="flex min-w-0 flex-1 flex-nowrap items-start justify-between gap-4">
 						<div class="flex min-w-0 flex-col">
-							<h4 class="font-medium text-wrap wrap-break-word">
+							<h3 class="font-medium text-wrap wrap-break-word">
 								<?php echo wp_kses_post( $product_name ); ?>
-							</h4>
+							</h3>
 
-							<?php echo wc_get_formatted_cart_item_data( $cart_item, false, $product_name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+							<?php echo wc_get_formatted_cart_item_data( $cart_item, false, $_product->get_title() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+							<?php do_action( 'woocommerce_checkout_after_cart_item_meta', $cart_item, $cart_item_key ); ?>
 						</div>
 
 						<span class="font-medium whitespace-nowrap shrink-0">
@@ -89,15 +90,19 @@ $include_taxes = WC()->cart->display_prices_including_tax();
 	<?php if ( $show_coupon_input || ! empty( $coupons ) ) : ?>
 		<div class="py-4">
 			<?php if ( $show_coupon_input ) : ?>
-				<div id="checkout-coupon-notices" class="empty:hidden mb-3 *:my-0" aria-live="polite"></div>
+				<div id="checkout-coupon-notices" class="empty:hidden" aria-live="polite"></div>
 
 				<div class="flex gap-2.5">
 					<div class="relative flex-1">
+						<label class="sr-only" for="coupon_code">
+							<?php esc_html_e( 'Discount code or coupon', 'storestack-checkout-for-woocommerce' ); ?>
+						</label>
 						<input
 							type="text"
 							name="coupon_code"
 							id="coupon_code"
 							placeholder="<?php esc_attr_e( 'Discount code or coupon', 'storestack-checkout-for-woocommerce' ); ?>"
+							autocomplete="off"
 							class="h-11 w-full rounded-(--sscfw-input-radius) border border-neutral-300 bg-white px-3.5 text-base sm:text-sm transition-colors placeholder:text-neutral-500 focus:border-(--sscfw-accent-color) focus:ring-1 focus:ring-(--sscfw-accent-color) focus:outline-none"
 							value="" />
 					</div>
@@ -116,19 +121,26 @@ $include_taxes = WC()->cart->display_prices_including_tax();
 			<?php if ( ! empty( $coupons ) ) : ?>
 				<div class="flex flex-wrap gap-2 mt-3">
 					<?php foreach ( $coupons as $code => $coupon ) : ?>
+						<?php
+						$remove_label = sprintf(
+							/* translators: %s: Coupon code. */
+							__( 'Remove coupon %s', 'storestack-checkout-for-woocommerce' ),
+							(string) $code
+						);
+						?>
 						<span class="relative inline-flex flex-nowrap items-center justify-center gap-1.5 rounded-md border border-dashed border-neutral-400 bg-neutral-100 px-2 py-1 text-xs font-semibold tracking-wide uppercase">
-							<svg class="size-3.5 text-neutral-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+							<svg class="size-3.5 text-neutral-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
 								<path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z" />
 								<path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6Z" />
 							</svg>
-							<?php echo esc_html( strtoupper( $code ) ); ?>
+							<?php echo esc_html( strtoupper( (string) $code ) ); ?>
 							<a
-								href="<?php echo esc_url( add_query_arg( 'remove_coupon', rawurlencode( $code ), wc_get_checkout_url() ) ); ?>"
+								href="<?php echo esc_url( add_query_arg( 'remove_coupon', rawurlencode( (string) $code ), wc_get_checkout_url() ) ); ?>"
 								class="woocommerce-remove-coupon group relative -mr-0.5 size-4 rounded-xs hover:bg-neutral-100"
-								data-coupon="<?php echo esc_attr( $code ); ?>"
+								data-coupon="<?php echo esc_attr( (string) $code ); ?>"
 								role="button"
-								aria-label="<?php esc_attr_e( 'Remove', 'storestack-checkout-for-woocommerce' ); ?>">
-								<svg class="size-4 stroke-neutral-500 group-hover:stroke-neutral-900 transition-colors" viewBox="0 0 14 14" stroke-width="1">
+								aria-label="<?php echo esc_attr( $remove_label ); ?>">
+								<svg class="size-4 stroke-neutral-500 group-hover:stroke-neutral-900 transition-colors" viewBox="0 0 14 14" stroke-width="1" aria-hidden="true">
 									<path d="M4 4l6 6m0-6l-6 6"></path>
 								</svg>
 							</a>
@@ -141,15 +153,9 @@ $include_taxes = WC()->cart->display_prices_including_tax();
 
 	<!-- Order Totals Breakdown -->
 	<div class="py-4 space-y-3 text-[0.925rem]">
-		
-		<?php
-		$subtotal = $include_taxes
-			? (float) WC()->cart->get_subtotal() + (float) WC()->cart->get_subtotal_tax()
-			: (float) WC()->cart->get_subtotal();
-		?>
 		<div class="cart-subtotal flex justify-between items-center">
 			<span><?php esc_html_e( 'Subtotal', 'storestack-checkout-for-woocommerce' ); ?></span>
-			<span class="font-medium whitespace-nowrap"><?php echo wp_kses_post( wc_price( $subtotal ) ); ?></span>
+			<span class="font-medium text-right [&_small]:hidden"><?php wc_cart_totals_subtotal_html(); ?></span>
 		</div>
 
 		<?php

@@ -27,11 +27,21 @@ class Checkout {
 	public const STYLE_HANDLE = 'storestack-checkout';
 
 	/**
+	 * Recursion guard for `woocommerce_is_checkout` block detection.
+	 *
+	 * @var bool
+	 */
+	private bool $is_detecting_block_checkout = false;
+
+	/**
 	 * Register checkout filters and actions.
 	 */
 	public function __construct() {
 		// Replace WooCommerce Checkout Block right after WooCommerce registers blocks (priority 10).
 		add_action( 'init', array( $this, 'replace_block_checkout' ), 11 );
+		add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_block_editor_placeholder' ) );
+		add_filter( 'woocommerce_is_checkout', array( $this, 'detect_secondary_block_checkout' ), 10 );
+		add_action( 'template_redirect', array( $this, 'send_checkout_nocache_headers' ), 5 );
 		add_action( 'template_redirect', array( $this, 'redirect_empty_cart' ), 10 );
 		add_action( 'admin_notices', array( $this, 'render_block_checkout_warning_notice' ) );
 
@@ -53,79 +63,161 @@ class Checkout {
 	/**
 	 * Determine whether the custom checkout experience is enabled in plugin settings.
 	 *
+	 * @param bool $bypass_cache Bypass the transient cache when fetching settings.
 	 * @return bool
 	 */
-	private function is_checkout_enabled(): bool {
-		$settings = Settings::get_stored_settings();
+	public static function is_checkout_enabled( bool $bypass_cache = false ): bool {
+		$settings = Settings::get_stored_settings( $bypass_cache );
 
 		return empty( $settings['checkout_enabled'] ) || 'no' !== $settings['checkout_enabled'];
 	}
 
 	/**
-	 * Replace the native WooCommerce Checkout block with a classic-shortcode wrapper.
+	 * Replace the native WooCommerce Checkout block's server render callback with the classic shortcode.
 	 *
 	 * Runs on `init` (priority 11), right after WooCommerce registers its blocks (priority 10).
-	 * Preserves compatible editor save markup so deactivating StoreStack Checkout restores
-	 * the native WooCommerce Checkout block automatically.
+	 * Preserves the original block's attributes, supports, and script handles so Gutenberg's native
+	 * `save()` markup and inner blocks remain intact when editing or deactivating StoreStack Checkout.
 	 */
 	public function replace_block_checkout(): void {
-		if ( ! $this->is_checkout_enabled() ) {
+		if ( ! self::is_checkout_enabled( true ) ) {
 			return;
 		}
 
 		$block_name = 'woocommerce/checkout';
+		$registry   = \WP_Block_Type_Registry::get_instance();
+		$existing   = $registry->get_registered( $block_name );
 
-		if ( \WP_Block_Type_Registry::get_instance()->is_registered( $block_name ) ) {
+		$args = array(
+			'api_version'     => 3,
+			'title'           => __( 'Checkout', 'storestack-checkout-for-woocommerce' ),
+			'description'     => __( 'Display a checkout form so your customers can submit orders. (Replaced for compatibility with StoreStack Checkout)', 'storestack-checkout-for-woocommerce' ),
+			'category'        => 'woocommerce',
+			'icon'            => 'cart',
+			'keywords'        => array( 'WooCommerce' ),
+			'supports'        => array(
+				'align'    => array( 'wide' ),
+				'html'     => false,
+				'multiple' => false,
+			),
+			'render_callback' => array( $this, 'render_block_checkout' ),
+		);
+
+		if ( $existing instanceof \WP_Block_Type ) {
+			$preserved_keys = array(
+				'api_version',
+				'title',
+				'category',
+				'icon',
+				'keywords',
+				'attributes',
+				'supports',
+				'uses_context',
+				'provides_context',
+				'editor_script_handles',
+				'editor_style_handles',
+				'view_script_handles',
+				'style_handles',
+			);
+
+			foreach ( $preserved_keys as $prop ) {
+				if ( isset( $existing->$prop ) ) {
+					$args[ $prop ] = $existing->$prop;
+				}
+			}
+
 			unregister_block_type( $block_name );
 		}
 
-		$editor_script = 'storestack-checkout-block-editor';
+		register_block_type( $block_name, $args );
+	}
 
-		wp_register_script(
-			$editor_script,
+	/**
+	 * Enqueue the Gutenberg editor placeholder filter for `woocommerce/checkout`.
+	 *
+	 * Uses `editor.BlockEdit` in JS rather than overwriting block registration, keeping
+	 * WooCommerce's native `save()` implementation and inner blocks completely untouched.
+	 */
+	public function enqueue_block_editor_placeholder(): void {
+		if ( ! self::is_checkout_enabled() ) {
+			return;
+		}
+
+		$handle = 'storestack-checkout-block-editor';
+
+		wp_enqueue_script(
+			$handle,
 			SSCFW_PLUGIN_URL . 'assets/js/block-checkout-editor.js',
-			array( 'wp-blocks', 'wp-element', 'wp-block-editor' ),
+			array( 'wp-hooks', 'wp-element', 'wp-block-editor' ),
 			SSCFW_PLUGIN_VERSION,
 			true
 		);
 
 		wp_localize_script(
-			$editor_script,
+			$handle,
 			'storeStackCheckoutBlockEditor',
 			array(
 				'title'       => __( 'StoreStack Checkout', 'storestack-checkout-for-woocommerce' ),
 				'badge'       => __( 'Checkout Block', 'storestack-checkout-for-woocommerce' ),
 				'description' => __( 'StoreStack Checkout replaces the native WooCommerce Checkout block and renders the classic [woocommerce_checkout] shortcode on the checkout page. For full compatibility with third-party extensions and payment gateways, we recommend switching to the classic [woocommerce_checkout] shortcode.', 'storestack-checkout-for-woocommerce' ),
-				'settingsUrl' => current_user_can( 'manage_woocommerce' ) ? admin_url( 'admin.php?page=' . Settings::MENU_SLUG ) : '',
-				'settingsCta' => __( 'StoreStack Checkout Settings', 'storestack-checkout-for-woocommerce' ),
-			)
-		);
-
-		register_block_type(
-			$block_name,
-			array(
-				'api_version'           => 3,
-				'title'                 => __( 'Checkout', 'storestack-checkout-for-woocommerce' ),
-				'description'           => __( 'Display a checkout form so your customers can submit orders. (Replaced for compatibility with StoreStack Checkout)', 'storestack-checkout-for-woocommerce' ),
-				'category'              => 'woocommerce',
-				'icon'                  => 'cart',
-				'keywords'              => array( 'WooCommerce' ),
-				'supports'              => array( 'html' => false ),
-				'editor_script_handles' => array( $editor_script ),
-				'render_callback'       => array( $this, 'render_block_checkout' ),
 			)
 		);
 	}
 
-    /**
+	/**
+	 * Ensure secondary pages containing the `woocommerce/checkout` block are recognized as checkout pages.
+	 *
+	 * WooCommerce core's `is_checkout()` checks `wc_get_page_id('checkout')` and `[woocommerce_checkout]`,
+	 * not `has_block('woocommerce/checkout')`. Without this filter, secondary block-checkout pages dump
+	 * an unstyled classic shortcode missing checkout styles and gateway dependencies.
+	 *
+	 * @param mixed $is_checkout Current checkout detection result.
+	 * @return bool
+	 */
+	public function detect_secondary_block_checkout( mixed $is_checkout ): bool {
+		if ( (bool) $is_checkout || $this->is_detecting_block_checkout ) {
+			return (bool) $is_checkout;
+		}
+
+		if ( is_admin() || wp_doing_ajax() || wp_doing_cron() || ! self::is_checkout_enabled() ) {
+			return false;
+		}
+
+		$this->is_detecting_block_checkout = true;
+		$has_checkout_block                = is_singular() && has_block( 'woocommerce/checkout' );
+		$this->is_detecting_block_checkout = false;
+
+		return $has_checkout_block;
+	}
+
+	/**
 	 * Render the replacement WooCommerce Checkout block using the classic checkout shortcode.
 	 *
 	 * @return string Rendered block HTML.
 	 */
-    public function render_block_checkout(): string {
+	public function render_block_checkout(): string {
 		$wrapper_attributes = get_block_wrapper_attributes();
 
 		return '<div ' . wp_kses_data( $wrapper_attributes ) . '>' . do_shortcode( '[woocommerce_checkout]' ) . '</div>';
+	}
+
+	/**
+	 * Send strict no-store cache headers on checkout pages to prevent stale bfcache restores.
+	 */
+	public function send_checkout_nocache_headers(): void {
+		if (
+			wp_doing_ajax()
+			|| wp_doing_cron()
+			|| headers_sent()
+			|| ! self::is_checkout_enabled()
+			|| ! is_checkout()
+			|| is_order_received_page()
+		) {
+			return;
+		}
+
+		nocache_headers();
+		header( 'Cache-Control: no-store, no-cache, must-revalidate, max-age=0, private', true );
 	}
 
 	/**
@@ -133,18 +225,34 @@ class Checkout {
 	 */
 	public function redirect_empty_cart(): void {
 		if (
-			$this->is_checkout_enabled()
-            && is_checkout()
-            && ! is_checkout_pay_page()
-            && ! is_order_received_page()
-            && ! is_cart()
+			! wp_doing_ajax()
+			&& ! wp_doing_cron()
+			&& self::is_checkout_enabled()
+			&& is_checkout()
+			&& ! is_checkout_pay_page()
+			&& ! is_order_received_page()
+			&& ! is_cart()
+			&& WC()->cart instanceof \WC_Cart
 			&& WC()->cart->is_empty()
-			&& ! is_customize_preview()			
+			&& ! is_customize_preview()
 			&& apply_filters( 'woocommerce_checkout_redirect_empty_cart', true ) // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WooCommerce hook.
 		) {
 			wp_safe_redirect( wc_get_cart_url() );
 			exit;
 		}
+	}
+
+	/**
+	 * Determine whether the current admin screen is editing the WooCommerce checkout page.
+	 *
+	 * @param int $checkout_page_id Configured WooCommerce checkout page ID.
+	 * @return bool
+	 */
+	private function is_editing_checkout_page( int $checkout_page_id ): bool {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only screen check on wp-admin edit URL.
+		$editing_post_id = isset( $_GET['post'] ) && is_scalar( $_GET['post'] ) ? absint( $_GET['post'] ) : 0;
+
+		return $editing_post_id === $checkout_page_id;
 	}
 
 	/**
@@ -155,18 +263,21 @@ class Checkout {
 	 * third-party extensions and payment gateways.
 	 */
 	public function render_block_checkout_warning_notice(): void {
-		if ( ! current_user_can( 'manage_woocommerce' ) || ! $this->is_checkout_enabled() ) {
-			return;
-		}
-
-		$screen          = get_current_screen();
-		$allowed_screens = array( 'plugins', 'edit-page', 'woocommerce_page_' . Settings::MENU_SLUG, 'woocommerce_page_wc-settings' );
-		if ( ! $screen instanceof \WP_Screen || ! in_array( $screen->id, $allowed_screens, true ) ) {
+		if ( ! current_user_can( 'manage_woocommerce' ) || ! self::is_checkout_enabled() ) {
 			return;
 		}
 
 		$checkout_page_id = wc_get_page_id( 'checkout' );
 		if ( $checkout_page_id <= 0 || ! has_block( 'woocommerce/checkout', $checkout_page_id ) ) {
+			return;
+		}
+
+		$screen          = get_current_screen();
+		$allowed_screens = array( 'dashboard', 'plugins', 'edit-page', 'woocommerce_page_' . Settings::MENU_SLUG, 'woocommerce_page_wc-settings' );
+		$is_allowed      = $screen instanceof \WP_Screen
+			&& ( in_array( $screen->id, $allowed_screens, true ) || ( 'page' === $screen->id && $this->is_editing_checkout_page( $checkout_page_id ) ) );
+
+		if ( ! $is_allowed ) {
 			return;
 		}
 
@@ -198,20 +309,19 @@ class Checkout {
 	 *
 	 * @return bool Whether the custom checkout template should be used.
 	 */
-	private function is_checkout_page(): bool {
+	public static function is_checkout_page(): bool {
 		// Check if the current page is the WooCommerce checkout page or "Pay" endpoint, but not the "Order Received" (Thank You) page.
 		if ( ! is_checkout() || is_order_received_page() ) {
 			return false;
 		}
 
 		// Check if the custom checkout is enabled in the plugin settings.
-		if ( ! $this->is_checkout_enabled() ) {
+		if ( ! self::is_checkout_enabled() ) {
 			return false;
 		}
 
 		// Also check if the cart instance exists and is not empty (we allow an empty cart on the "Pay" endpoint).
-		if ( ! is_checkout_pay_page() && ( ! WC()->cart || WC()->cart->is_empty() ) // @phpstan-ignore booleanNot.alwaysFalse (Intentional defensive check)
-		) {
+		if ( ! is_checkout_pay_page() && ( ! ( WC()->cart instanceof \WC_Cart ) || WC()->cart->is_empty() ) ) {
 			return false;
 		}
 
@@ -253,7 +363,7 @@ class Checkout {
 	 * @return mixed Updated country locale field definitions.
 	 */
 	public function remove_placeholders_from_locales( mixed $locales ): mixed {
-		if ( ! is_array( $locales ) || ! $this->is_checkout_page() ) {
+		if ( ! is_array( $locales ) || ! self::is_checkout_page() ) {
 			return $locales;
 		}
 
@@ -281,7 +391,7 @@ class Checkout {
 	 * @return mixed Updated checkout field definitions.
 	 */
 	public function remove_placeholders_from_base_locales( mixed $fields ): mixed {
-		if ( ! is_array( $fields ) || ! $this->is_checkout_page() ) {
+		if ( ! is_array( $fields ) || ! self::is_checkout_page() ) {
 			return $fields;
 		}
 
@@ -299,7 +409,7 @@ class Checkout {
 	 * Remove default WooCommerce hooks only when the custom checkout is active.
 	 */
 	public function remove_default_woocommerce_hooks(): void {
-		if ( ! $this->is_checkout_page() ) {
+		if ( ! self::is_checkout_page() ) {
 			return;
 		}
 
@@ -321,7 +431,7 @@ class Checkout {
 	 * @return mixed An empty string on active Pay for Order pages, or the original value.
 	 */
 	public function disable_pay_page_shipping_via( mixed $shipped_via ): mixed {
-		if ( ! is_checkout_pay_page() || ! $this->is_checkout_page() ) {
+		if ( ! is_checkout_pay_page() || ! self::is_checkout_page() || doing_action( 'woocommerce_email_order_details' ) ) {
 			return $shipped_via;
 		}
 
@@ -334,8 +444,8 @@ class Checkout {
 	 * @param mixed $template Original template path.
 	 * @return mixed Selected template path.
 	 */
-	public function override_checkout_template( string $template ): string {
-		if ( ! $this->is_checkout_page() ) {
+	public function override_checkout_template( mixed $template ): mixed {
+		if ( ! is_string( $template ) || ! self::is_checkout_page() ) {
 			return $template;
 		}
 
@@ -355,13 +465,17 @@ class Checkout {
 	/**
 	 * Select a custom WooCommerce template part during checkout.
 	 *
-	 * @param string $template      Original template path.
-	 * @param string $template_name Template name relative to WooCommerce templates.
-	 * @param string $template_path WooCommerce template directory.
-	 * @return string Selected template path.
+	 * @param mixed $template      Original template path.
+	 * @param mixed $template_name Template name relative to WooCommerce templates.
+	 * @param mixed $template_path WooCommerce template directory.
+	 * @return mixed Selected template path.
 	 */
-	public function override_checkout_template_parts( string $template, string $template_name, string $template_path ): string {
-		if ( ! $this->is_checkout_page() || WC()->template_path() !== $template_path ) {
+	public function override_checkout_template_parts( mixed $template, mixed $template_name, mixed $template_path ): mixed {
+		if ( ! is_string( $template ) || ! is_string( $template_name ) || ! is_string( $template_path ) ) {
+			return $template;
+		}
+
+		if ( ! self::is_checkout_page() || WC()->template_path() !== $template_path ) {
 			return $template;
 		}
 
@@ -389,20 +503,19 @@ class Checkout {
 	/**
 	 * Append the inline validation message element to a checkout field.
 	 *
-	 * @param string $field Rendered form field markup.
-	 * @param string $key   Checkout field key.
-	 * @return string Updated form field markup.
+	 * @param mixed $field Rendered form field markup.
+	 * @param mixed $key   Checkout field key.
+	 * @return mixed Updated form field markup.
 	 */
-	public function add_error_message_to_form_field( string $field, string $key ): string {
-		// Only add error message for checkout form fields.
-		if ( ! $this->is_checkout_page() ) {
+	public function add_error_message_to_form_field( mixed $field, mixed $key ): mixed {
+		if ( ! is_string( $field ) || ! is_scalar( $key ) || ! self::is_checkout_page() ) {
 			return $field;
 		}
 
 		// Add a <span> element for displaying error messages.
 		$error_html = sprintf(
 			'<span id="%1$s_error" class="field-error" data-error-for="%1$s" aria-live="polite" hidden></span>',
-			esc_attr( $key )
+			esc_attr( (string) $key )
 		);
 
 		// Insert our element before the closing </p> of the field wrapper.
@@ -420,7 +533,7 @@ class Checkout {
 	 * @return bool The updated state of the checkbox.
 	 */
 	public function terms_is_checked_default( mixed $is_checked ): bool {
-		if ( $this->is_checkout_page() && ! wp_doing_ajax() ) {
+		if ( self::is_checkout_page() && ! wp_doing_ajax() ) {
 			$settings = Settings::get_stored_settings();
 			if ( isset( $settings['enable_terms_conditions'], $settings['terms_is_checked_default'] ) ) {
 				return 'yes' === $settings['enable_terms_conditions'] && 'yes' === $settings['terms_is_checked_default'];
@@ -433,7 +546,7 @@ class Checkout {
 	 * Enqueue checkout assets and remove conflicting theme styles.
 	 */
 	public function checkout_enqueue_scripts(): void {
-		if ( ! $this->is_checkout_page() ) {
+		if ( ! self::is_checkout_page() ) {
 			return;
 		}
 
@@ -455,7 +568,8 @@ class Checkout {
 			'storestack-checkout-bundle',
 			'storeStackCheckout',
 			array(
-				'i18n' => array(
+				'brazilianValidation' => Helpers::get_brazilian_validation_config(),
+				'i18n'                => array(
 					'validation' => array(
 						/* translators: %s: checkout field label. */
 						'required' => __( '%s is required.', 'storestack-checkout-for-woocommerce' ),
@@ -463,7 +577,8 @@ class Checkout {
 						'invalid'  => __( '%s is invalid.', 'storestack-checkout-for-woocommerce' ),
 					),
 					'coupon'     => array(
-						'error' => __( 'An error occurred while applying the coupon. Please try again.', 'storestack-checkout-for-woocommerce' ),
+						'error'       => __( 'An error occurred while applying the coupon. Please try again.', 'storestack-checkout-for-woocommerce' ),
+						'removeError' => __( 'An error occurred while removing the coupon. Please try again.', 'storestack-checkout-for-woocommerce' ),
 					),
 				),
 			)

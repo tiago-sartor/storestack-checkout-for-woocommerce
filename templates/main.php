@@ -32,7 +32,6 @@ $storestack_checkout_main_classes = $storestack_checkout_use_contained_layout
 	: 'relative size-full';
 ?>
 
-
 <!DOCTYPE html>
 <html <?php language_attributes(); ?>>
 
@@ -56,7 +55,7 @@ $storestack_checkout_main_classes = $storestack_checkout_use_contained_layout
 		// so no additional blocks or theme content can leak into the distraction-free shell.
 		echo \WC_Shortcodes::checkout( array() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Core WooCommerce checkout renderer.
 		?>
-        
+
 	</main>
 
 	<?php wp_footer(); ?>

@@ -11,6 +11,9 @@ defined( 'ABSPATH' ) || exit;
 ?>
 
 <div class="woocommerce-checkout-login-required mx-auto max-w-lg px-4 py-10 sm:py-16">
+
+	<?php woocommerce_output_all_notices(); ?>
+
 	<div class="flex flex-col items-center gap-6 rounded-2xl border border-neutral-300 bg-white p-6 text-center shadow-2xs sm:p-8">
 
 		<div class="flex flex-col items-center gap-2">

@@ -11,11 +11,14 @@ declare const jQuery: ((...args: unknown[]) => JQueryInstance) & {
 
 interface JQueryInstance {
     on(event: string, handler: (...args: unknown[]) => void): JQueryInstance;
+    one(event: string, handler: (...args: unknown[]) => void): JQueryInstance;
+    off(event: string, handler?: (...args: unknown[]) => void): JQueryInstance;
     trigger(event: string, extraParameters?: unknown[]): JQueryInstance;
     is(selector: string): boolean;
     stop(clearQueue?: boolean): JQueryInstance;
     block?: (options?: Record<string, unknown>) => JQueryInstance;
     unblock?: () => JQueryInstance;
+    addClass(className: string): JQueryInstance;
     removeClass(className: string): JQueryInstance;
     [key: string]: unknown;
 }
@@ -30,8 +33,13 @@ declare const wc_checkout_params: {
 
 // WordPress Block Editor globals (loaded on block editor screens).
 interface WpEditorGlobals {
-    blocks?: {
-        registerBlockType: (name: string, settings: Record<string, unknown>) => unknown;
+    hooks?: {
+        addFilter: (
+            hookName: string,
+            namespace: string,
+            callback: (...args: unknown[]) => unknown,
+            priority?: number
+        ) => void;
     };
     element?: {
         createElement: (
@@ -45,10 +53,18 @@ interface WpEditorGlobals {
     };
 }
 
+interface StoreStackBrazilianValidationConfig {
+    enabled?: boolean;
+    validateCpf?: boolean;
+    validateCnpj?: boolean;
+    onlyBrazil?: boolean;
+}
+
 // storeStackCheckout / storeStackCheckoutBlockEditor — localized by class-checkout.php.
 interface Window {
     wp?: WpEditorGlobals;
     storeStackCheckout?: {
+        brazilianValidation?: StoreStackBrazilianValidationConfig;
         i18n?: {
             validation?: {
                 required?: string;
@@ -56,6 +72,7 @@ interface Window {
             };
             coupon?: {
                 error?: string;
+                removeError?: string;
             };
         };
     };
@@ -63,7 +80,5 @@ interface Window {
         title?: string;
         badge?: string;
         description?: string;
-        settingsUrl?: string;
-        settingsCta?: string;
     };
 }

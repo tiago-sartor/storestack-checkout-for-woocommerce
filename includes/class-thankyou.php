@@ -50,11 +50,11 @@ class ThankYou {
 	/**
 	 * Select a custom 'Thank You' page template when viewing the order received page.
 	 *
-	 * @param string $template Original template path.
-	 * @return string Selected template path.
+	 * @param mixed $template Original template path.
+	 * @return mixed Selected template path.
 	 */
-	public function override_thankyou_template( string $template ): string {
-		if ( ! $this->is_thankyou_page() ) {
+	public function override_thankyou_template( mixed $template ): mixed {
+		if ( ! is_string( $template ) || ! $this->is_thankyou_page() ) {
 			return $template;
 		}
 
@@ -74,12 +74,16 @@ class ThankYou {
 	/**
 	 * Select a custom WooCommerce template part for the 'Thank You' page.
 	 *
-	 * @param string $template      Original template path.
-	 * @param string $template_name Template name relative to WooCommerce templates.
-	 * @param string $template_path WooCommerce template directory.
-	 * @return string Selected template path.
+	 * @param mixed $template      Original template path.
+	 * @param mixed $template_name Template name relative to WooCommerce templates.
+	 * @param mixed $template_path WooCommerce template directory.
+	 * @return mixed Selected template path.
 	 */
-	public function override_thankyou_template_parts( string $template, string $template_name, string $template_path ): string {
+	public function override_thankyou_template_parts( mixed $template, mixed $template_name, mixed $template_path ): mixed {
+		if ( ! is_string( $template ) || ! is_string( $template_name ) || ! is_string( $template_path ) ) {
+			return $template;
+		}
+
 		if ( ! $this->is_thankyou_page() || WC()->template_path() !== $template_path ) {
 			return $template;
 		}
@@ -112,7 +116,7 @@ class ThankYou {
 	 * @return mixed An empty string on active Thank You pages, or the original value.
 	 */
 	public function disable_thankyou_shipping_via( mixed $shipped_via ): mixed {
-		if ( ! $this->is_thankyou_page() ) {
+		if ( ! $this->is_thankyou_page() || doing_action( 'woocommerce_email_order_details' ) ) {
 			return $shipped_via;
 		}
 
@@ -126,18 +130,24 @@ class ThankYou {
 	 * @return string Formatted greeting.
 	 */
 	public static function main_greeting( \WC_Order $order ): string {
-		$settings = Settings::get_stored_settings();
+		$settings           = Settings::get_stored_settings();
+		$custom_title       = ! empty( $settings['thankyou_title'] ) ? trim( (string) $settings['thankyou_title'] ) : '';
+		$billing_first_name = trim( $order->get_billing_first_name() );
 
-		$greeting = ! empty( $settings['thankyou_title'] )
-			? (string) $settings['thankyou_title']
+		if ( '' === $custom_title && '' === $billing_first_name ) {
+			return __( 'Thank you for your order!', 'storestack-checkout-for-woocommerce' );
+		}
+
+		$greeting = '' !== $custom_title
+			? $custom_title
 			: __( 'Thank you, {billing_first_name}!', 'storestack-checkout-for-woocommerce' );
 
 		$placeholders = array(
-			'{billing_first_name}'  => $order->get_billing_first_name(),
-			'{billing_last_name}'   => $order->get_billing_last_name(),
-			'{billing_email}'       => $order->get_billing_email(),
-			'{shipping_first_name}' => $order->get_shipping_first_name(),
-			'{shipping_last_name}'  => $order->get_shipping_last_name(),
+			'{billing_first_name}'  => $billing_first_name,
+			'{billing_last_name}'   => trim( $order->get_billing_last_name() ),
+			'{billing_email}'       => trim( $order->get_billing_email() ),
+			'{shipping_first_name}' => trim( $order->get_shipping_first_name() ),
+			'{shipping_last_name}'  => trim( $order->get_shipping_last_name() ),
 		);
 
 		$parsed_greeting = str_replace( array_keys( $placeholders ), array_values( $placeholders ), $greeting );

@@ -39,7 +39,7 @@ $order_info_message_enabled   = ! empty( $storestack_checkout_settings['enable_o
 
 	<?php do_action( 'storestack_checkout_before_order_info' ); ?>
 
-	<div class="order-info-table overflow-clip rounded-lg border border-neutral-300 bg-white">
+	<div class="order-info-table overflow-x-auto rounded-lg border border-neutral-300 bg-white">
 		<table class="w-full table-auto text-sm">
 			<tbody class="divide-y divide-neutral-300">
 				<tr>

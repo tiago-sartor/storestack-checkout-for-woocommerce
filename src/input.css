@@ -17,6 +17,8 @@
 }
 
 @import "./integration-stone.css";
+@import "./integration-stripe.css";
+@import "./integration-paypal.css";
 
 @theme {
     --font-sans: Inter, sans-serif;
@@ -94,18 +96,58 @@
         @apply underline transition-colors;
     }
 
-    /* Payment Method selected state */
+    /* Keep Express Checkout off-flow and invisible until a wallet button mounts,
+     * avoiding display:none / visibility:hidden so async iframes still measure width and resize. */
+    .storestack-express-checkout[data-express-empty="true"] {
+        @apply pointer-events-none absolute inset-x-4 top-0 m-0! h-0! overflow-hidden! opacity-0! lg:inset-x-10;
+    }
+
+    /* Payment Method selected state (inset ring prevents 2px layout shift) */
     .wc_payment_method:has(input[name="payment_method"]:checked) {
-        @apply border-2! border-(--sscfw-accent-color)! bg-olive-50;
+        @apply relative z-10 bg-neutral-50 ring-2! ring-inset! ring-(--sscfw-accent-color)!;
 
         &:first-child {
-            border-top-left-radius: 12px;
-            border-top-right-radius: 12px;
+            border-top-left-radius: calc(var(--radius-xl) - 1px);
+            border-top-right-radius: calc(var(--radius-xl) - 1px);
         }
 
         &:last-child {
-            border-bottom-right-radius: 12px;
-            border-bottom-left-radius: 12px;
+            border-bottom-right-radius: calc(var(--radius-xl) - 1px);
+            border-bottom-left-radius: calc(var(--radius-xl) - 1px);
+        }
+    }
+
+    /* Saved Payment Methods & Vaulting (shared across Stripe, PayPal, etc.) */
+    ul.woocommerce-SavedPaymentMethods,
+    ul.wc-saved-payment-methods {
+        @apply mb-3 list-none space-y-2 p-0;
+
+        & > li {
+            @apply m-0 flex items-center gap-2.5 rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm text-neutral-800 transition-colors;
+
+            &:has(input[type="radio"]:checked) {
+                @apply border-(--sscfw-accent-color) bg-neutral-50;
+            }
+
+            & input[type="radio"] {
+                @apply size-4 shrink-0 cursor-pointer accent-(--sscfw-accent-color);
+            }
+
+            & label {
+                @apply m-0 flex-1 cursor-pointer font-medium select-none;
+            }
+        }
+    }
+
+    .woocommerce-SavedPaymentMethods-saveNew {
+        @apply mt-3 flex items-center gap-2.5 text-sm text-neutral-700;
+
+        & input[type="checkbox"] {
+            @apply size-4! shrink-0 cursor-pointer accent-(--sscfw-accent-color);
+        }
+
+        & label {
+            @apply m-0 cursor-pointer select-none;
         }
     }
 
@@ -114,7 +156,7 @@
     .woocommerce-info,
     .woocommerce-message,
     .woocommerce-notice {
-        @apply flex list-none items-start gap-3 rounded-lg border p-4 text-sm;
+        @apply mb-4 flex list-none items-start gap-3 rounded-lg border p-4 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-300;
 
         &::before {
             @apply -m-px size-5.5 shrink-0 bg-current mask-contain mask-center mask-no-repeat content-[""];
@@ -135,10 +177,14 @@
         & a {
             @apply underline;
         }
+
+        &:empty {
+            @apply hidden!;
+        }
     }
 
     .woocommerce-info {
-        @apply bg-blue-50 text-blue-800 border-blue-200;
+        @apply bg-blue-50 text-blue-800 border-blue-200 focus:ring-blue-300;
 
         &::before {
             @apply bg-blue-700;
@@ -148,7 +194,7 @@
 
     .woocommerce-error,
     .woocommerce-notice--error {
-        @apply bg-red-50 text-red-800 border-red-200;
+        @apply bg-red-50 text-red-800 border-red-200 focus:ring-red-300;
 
         &::before {
             @apply bg-red-700;
@@ -158,7 +204,7 @@
 
     .woocommerce-message,
     .woocommerce-notice--success {
-        @apply bg-emerald-50 text-emerald-800 border-emerald-200;
+        @apply bg-emerald-50 text-emerald-800 border-emerald-200 focus:ring-emerald-300;
 
         &::before {
             @apply bg-emerald-700;
@@ -213,7 +259,8 @@
                 @apply block min-h-12 w-full rounded-(--sscfw-input-radius) border border-neutral-300 bg-white;
             }
 
-            &:not(:has(textarea, .description)) .woocommerce-input-wrapper {
+            /* Include PayPal Fastlane exceptions in the same :not(:has(...)) so textarea and Fastlane do not override each other */
+            &:not(:has(textarea, .description, .ppcp-axo-watermark-container, #ppcp-axo-billing-email-submit-button)) .woocommerce-input-wrapper {
                 @apply h-12;
             }
 
@@ -356,24 +403,28 @@
 
                 /* State hidden -> City 60% / Postcode 40% */
                 &:has(#billing_state_field[style*="display: none"]),
+                &:has(#billing_state_field[style*="display:none"]),
                 &:has(#billing_state_field input[type="hidden"]) {
                     & #billing_city_field { width: calc(60% - 0.375rem); }
                     & #billing_postcode_field { width: calc(40% - 0.375rem); }
                 }
 
                 &:has(#shipping_state_field[style*="display: none"]),
+                &:has(#shipping_state_field[style*="display:none"]),
                 &:has(#shipping_state_field input[type="hidden"]) {
                     & #shipping_city_field { width: calc(60% - 0.375rem); }
                     & #shipping_postcode_field { width: calc(40% - 0.375rem); }
                 }
 
                 /* Postcode hidden -> City 60% / State 40% */
-                &:has(#billing_postcode_field[style*="display: none"]) {
+                &:has(#billing_postcode_field[style*="display: none"]),
+                &:has(#billing_postcode_field[style*="display:none"]) {
                     & #billing_city_field { width: calc(60% - 0.375rem); }
                     & #billing_state_field { width: calc(40% - 0.375rem); }
                 }
 
-                &:has(#shipping_postcode_field[style*="display: none"]) {
+                &:has(#shipping_postcode_field[style*="display: none"]),
+                &:has(#shipping_postcode_field[style*="display:none"]) {
                     & #shipping_city_field { width: calc(60% - 0.375rem); }
                     & #shipping_state_field { width: calc(40% - 0.375rem); }
                 }
@@ -381,15 +432,23 @@
                 /* Both hidden -> City 100% */
                 &:is(
                     :has(#billing_state_field[style*="display: none"]),
+                    :has(#billing_state_field[style*="display:none"]),
                     :has(#billing_state_field input[type="hidden"])
-                ):has(#billing_postcode_field[style*="display: none"]) {
+                ):is(
+                    :has(#billing_postcode_field[style*="display: none"]),
+                    :has(#billing_postcode_field[style*="display:none"])
+                ) {
                     & #billing_city_field { width: 100%; }
                 }
 
                 &:is(
                     :has(#shipping_state_field[style*="display: none"]),
+                    :has(#shipping_state_field[style*="display:none"]),
                     :has(#shipping_state_field input[type="hidden"])
-                ):has(#shipping_postcode_field[style*="display: none"]) {
+                ):is(
+                    :has(#shipping_postcode_field[style*="display: none"]),
+                    :has(#shipping_postcode_field[style*="display:none"])
+                ) {
                     & #shipping_city_field { width: 100%; }
                 }
             }
@@ -397,8 +456,26 @@
     }
 
     /*
-     * Inline error message for invalid checkout fields.
+     * Invalid input visual feedback & inline error messages.
      */
+    .checkout-form-field:not(:has(input[type="checkbox"], input[type="radio"])):is(
+        :has([aria-invalid="true"]),
+        .woocommerce-invalid
+    ) {
+        & .woocommerce-input-wrapper {
+            @apply border-red-500!;
+        }
+
+        &:focus-within .woocommerce-input-wrapper {
+            @apply border-red-600! ring-1! ring-red-600!;
+        }
+    }
+
+    #coupon_code.has-error,
+    #coupon_code[aria-invalid="true"] {
+        @apply border-red-500! focus:border-red-600! focus:ring-red-600!;
+    }
+
     .field-error,
     .checkout-inline-error-message {
         @apply mt-1.5 ml-0.5 block text-xs font-medium text-red-600;
@@ -514,6 +591,10 @@
      * The <summary> click opens/closes natively. On desktop we force it open.
      * ────────────────────────────────────────────────────────────────────────── */
     .checkout-order-summary-details {
+        & > summary::-webkit-details-marker {
+            display: none;
+        }
+
         /* Chevron rotation when open */
         &[open] .summary-chevron {
             @apply rotate-180;
@@ -524,6 +605,17 @@
     @media (min-width: 1024px) {
         .checkout-order-summary-details .order-review-panel {
             @apply block!;
+        }
+    }
+
+    /* Thank You page payment gateway instructions typography (e.g. BACS bank details) */
+    .thankyou-payment-instructions {
+        & h2 {
+            @apply text-base font-semibold tracking-tight text-neutral-900;
+        }
+
+        & h3 {
+            @apply text-sm font-semibold text-neutral-800;
         }
     }
 
@@ -538,9 +630,15 @@
         }
     }
 
-    form.checkout.processing > .blockUI.blockOverlay,
+    /* Prevent stacked double spinners when outer review-order is already blocked across coupon -> update_checkout */
+    .woocommerce-checkout-review-order:has(> .blockUI.blockOverlay) .woocommerce-checkout-review-order-table > .blockUI.blockOverlay {
+        @apply hidden!;
+    }
+
+    /* z-1040 stays above page chrome while remaining below Select2 (1051), SweetAlert2 (1060), and 3DS modals (99999) */
+    form.checkout > .blockUI.blockOverlay,
     form#order_review > .blockUI.blockOverlay {
-        @apply fixed! inset-0! z-1100! bg-white/65! opacity-100! backdrop-blur-[1px]!;
+        @apply fixed! inset-0! z-1040! bg-white/65! opacity-100! backdrop-blur-[1px]!;
 
         &::before {
             @apply absolute! top-1/2! left-1/2! m-0! size-20! -translate-x-1/2! -translate-y-1/2! animate-spin! rounded-full! border-3! border-neutral-300! border-r-(--sscfw-primary-color)! bg-none! content-[""]!;

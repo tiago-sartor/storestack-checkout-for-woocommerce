@@ -4,7 +4,7 @@
  *
  * @see https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
- * @version 10.9.0
+ * @version 11.4.0
  */
 
 declare(strict_types=1);
@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 
 		<!-- Payment & Customer (Left Column) -->
 		<div class="storestack-checkout-form-column bg-neutral-50 lg:flex lg:justify-end">
-			<div class="max-w-xl space-y-4 p-4 lg:p-10">
+			<div class="mx-auto w-full max-w-xl space-y-4 p-4 lg:mx-0 lg:p-10">
 
 				<div id="checkout-notices-slot" class="hidden has-[.woocommerce-error,.woocommerce-info,.woocommerce-message,.woocommerce-notice,.wc-block-components-notice-banner]:block">
 					<?php woocommerce_output_all_notices(); ?>
@@ -50,7 +50,10 @@ defined( 'ABSPATH' ) || exit;
 							<?php esc_html_e( 'Payment', 'storestack-checkout-for-woocommerce' ); ?>
 						</h2>
 
-						<ul class="wc_payment_methods payment_methods methods rounded-xl border border-neutral-300 divide-y divide-neutral-200 bg-white shadow-2xs mb-6" aria-label="<?php esc_attr_e( 'Payment methods', 'storestack-checkout-for-woocommerce' ); ?>">
+						<ul
+							class="wc_payment_methods payment_methods methods overflow-clip rounded-xl border border-neutral-300 divide-y divide-neutral-200 bg-white shadow-2xs mb-6"
+							aria-label="<?php esc_attr_e( 'Payment methods', 'storestack-checkout-for-woocommerce' ); ?>"
+							data-preselected="<?php echo esc_attr( ( $has_chosen_gateway ?? true ) ? 'yes' : 'no' ); ?>">
 							<?php
 							if ( ! empty( $available_gateways ) ) {
 								foreach ( $available_gateways as $gateway ) {
@@ -83,7 +86,7 @@ defined( 'ABSPATH' ) || exit;
 						</button>
 						<?php
 						$place_order_btn = ob_get_clean();
-                        echo apply_filters('woocommerce_pay_order_button_html', $place_order_btn); // @codingStandardsIgnoreLine
+						echo apply_filters( 'woocommerce_pay_order_button_html', $place_order_btn ); // @codingStandardsIgnoreLine
 						?>
 
 						<?php do_action( 'woocommerce_pay_order_after_submit' ); ?>
@@ -111,7 +114,7 @@ defined( 'ABSPATH' ) || exit;
 		</div>
 
 		<!-- Order Summary (Right Column) -->
-		<div class="storestack-checkout-summary-column order-first max-w-xl p-4 lg:p-10 lg:order-last">
+		<div class="storestack-checkout-summary-column order-first mx-auto w-full max-w-xl p-4 lg:order-last lg:mx-0 lg:p-10">
 			<?php wc_get_template( 'order/order-details.php', array( 'order_id' => $order->get_id() ) ); ?>
 		</div>
 

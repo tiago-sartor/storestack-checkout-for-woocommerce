@@ -31,7 +31,7 @@ $include_taxes = \Automattic\WooCommerce\Enums\TaxDisplayMode::INCLUSIVE === get
 <div class="woocommerce-order-details">
 
 	<h2 class="woocommerce-order-details__title mb-4 flex items-center justify-start gap-2 text-lg font-semibold lg:my-6">
-		<svg class="mb-0.75 size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+		<svg class="mb-0.75 size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
 			<path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
 		</svg>
 		<?php esc_html_e( 'Order details', 'storestack-checkout-for-woocommerce' ); ?>
@@ -51,7 +51,7 @@ $include_taxes = \Automattic\WooCommerce\Enums\TaxDisplayMode::INCLUSIVE === get
 				$_product          = $item->get_product();
 				$is_visible        = $_product && $_product->is_visible();
 				$product_thumbnail = $_product ? apply_filters( 'woocommerce_order_item_thumbnail', $_product->get_image(), $item ) : '';
-				$product_name      = apply_filters( 'woocommerce_order_item_name', $item->get_name(), $item, $is_visible );
+				$product_name      = apply_filters( 'woocommerce_order_item_name', $_product?->get_title() ?? $item->get_name(), $item, $is_visible );
 				$product_subtotal  = $include_taxes ? (float) $item->get_subtotal() + (float) $item->get_subtotal_tax() : (float) $item->get_subtotal();
 				?>
 
@@ -68,17 +68,17 @@ $include_taxes = \Automattic\WooCommerce\Enums\TaxDisplayMode::INCLUSIVE === get
 					<div class="flex min-w-0 flex-1 flex-nowrap items-start justify-between gap-4">
 
 						<div class="flex min-w-0 flex-col">
-							<h4 class="font-medium text-wrap wrap-break-word">
+							<h3 class="font-medium text-wrap wrap-break-word">
 								<?php echo wp_kses_post( $product_name ); ?>
-							</h4>
+							</h3>
 
 							<div class="mt-0.5 space-y-0.5 empty:hidden">
 								<?php do_action( 'woocommerce_order_item_meta_start', $item_id, $item, $order, false ); ?>
 
-								<?php foreach ( $item->get_formatted_meta_data() as $meta_id => $meta ) : ?>
-									<div class="text-xs font-medium">
+								<?php foreach ( $item->get_formatted_meta_data( include_all: true ) as $meta_id => $meta ) : ?>
+									<div class="text-xs">
 										<span class="text-neutral-500"><?php echo wp_kses_post( $meta->display_key ); ?>:</span>
-										<span class="[&_p]:inline"><?php echo wp_kses_post( $meta->display_value ); ?></span>
+										<span class="font-medium text-neutral-700 [&_p]:inline"><?php echo wp_kses_post( (string) $meta->display_value ); ?></span>
 									</div>
 								<?php endforeach; ?>
 
@@ -95,7 +95,7 @@ $include_taxes = \Automattic\WooCommerce\Enums\TaxDisplayMode::INCLUSIVE === get
 				
 				<?php if ( $show_purchase_note && $_product?->get_purchase_note() ) : ?>
 					<li class="woocommerce-table__product-purchase-note product-purchase-note">
-						<div class="">
+						<div class="pb-3 text-xs leading-relaxed text-neutral-600">
 							<?php echo wpautop( do_shortcode( wp_kses_post( $_product->get_purchase_note() ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 						</div>
 					</li>
@@ -120,9 +120,14 @@ $include_taxes = \Automattic\WooCommerce\Enums\TaxDisplayMode::INCLUSIVE === get
 				</div>
 			<?php endif; ?>
 
-			<?php foreach ( $order->get_fees() as $fee ) : ?>
-				<?php $fee_value = $include_taxes ? (float) $fee->get_total() + (float) $fee->get_total_tax() : (float) $fee->get_total(); ?>
-				<div class="fee <?php echo 'fee_' . esc_attr( $fee->get_id() ); ?> flex items-center justify-between">
+			<?php foreach ( $order->get_fees() as $fee_id => $fee ) : ?>
+				<?php
+				if ( apply_filters( 'woocommerce_get_order_item_totals_excl_free_fees', empty( $fee['line_total'] ) && empty( $fee['line_tax'] ), $fee_id ) ) {
+					continue;
+				}
+				$fee_value = $include_taxes ? (float) $fee->get_total() + (float) $fee->get_total_tax() : (float) $fee->get_total();
+				?>
+				<div class="fee <?php echo 'fee_' . esc_attr( (string) $fee->get_id() ); ?> flex items-center justify-between">
 					<span class="text-left"><?php echo esc_html( $fee->get_name() ); ?></span>
 					<span class="text-right font-medium whitespace-nowrap <?php echo $fee_value < 0 ? 'text-emerald-600' : ''; ?>"><?php echo wp_kses_post( wc_price( $fee_value, array( 'currency' => $order->get_currency() ) ) ); ?></span>
 				</div>
@@ -173,7 +178,7 @@ $include_taxes = \Automattic\WooCommerce\Enums\TaxDisplayMode::INCLUSIVE === get
 				<?php else : ?>
 					<div class="tax-total flex items-center justify-between">
 						<span class="text-left"><?php echo esc_html( WC()->countries->tax_or_vat() ); ?></span>
-						<span class="text-right font-medium whitespace-nowrap"><?php echo wp_kses_post( wc_price( $order->get_total_tax( 'edit' ), array( 'currency' => $order->get_currency() ) ) ); ?></span>
+						<span class="text-right font-medium whitespace-nowrap"><?php echo wp_kses_post( wc_price( $order->get_total_tax(), array( 'currency' => $order->get_currency() ) ) ); ?></span>
 					</div>
 				<?php endif; ?>
 			<?php endif; ?>

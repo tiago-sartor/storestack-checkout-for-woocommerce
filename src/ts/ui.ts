@@ -1,70 +1,82 @@
 /**
  * ui.ts
  * UI coordinator:
- *  - Opens / closes the native HTML5 <dialog id="checkout-login-dialog">
+ *  - Opens / closes the native HTML5 `<dialog id="checkout-login-dialog">`
  *  - Prevents accidental form submissions on Enter (coupon input excluded)
- *  - Syncs the real-time order total shown in the mobile summary bar
- *    whenever WooCommerce fires the `updated_checkout` event
+ *  - Syncs the real-time order total shown in the mobile summary bar on `updated_checkout`
  *  - Relocates top-level checkout notices into `#checkout-notices-slot`
- *  - Switches address containers between `layout-brazil` and
- *    `layout-international` when the selected country changes.
+ *  - Switches address containers between `layout-brazil` and `layout-international`
+ *  - Syncs optional `#order_comments` textarea disabled state with `#order-notes`
  */
 
 /**
- * Initialize the native <dialog> login modal.
- * Handles open triggers, close button, backdrop click, and ESC key
- * (ESC is natively handled by <dialog>, so we don't need to re-implement it).
+ * Initialize the native `<dialog>` login modal.
+ * Tracks pointerdown origin so dragging text out to the backdrop does not dismiss the dialog.
  */
 export function initLoginDialog(): void {
     const dialog = document.getElementById('checkout-login-dialog') as HTMLDialogElement | null;
     if (!dialog) return;
 
+    const focusPrimaryInput = (): void => {
+        const username = dialog.querySelector<HTMLInputElement>('#username');
+        const password = dialog.querySelector<HTMLInputElement>('#password');
+        const target = username && username.value.trim() !== '' && password ? password : username;
+        target?.focus();
+    };
+
     if (dialog.dataset.open === 'true') {
         dialog.showModal();
+        focusPrimaryInput();
     }
 
-    // Open triggers: any element with [data-open-login-dialog].
     document.querySelectorAll<HTMLElement>('[data-open-login-dialog]').forEach((trigger) => {
         trigger.addEventListener('click', (e) => {
             e.preventDefault();
             dialog.showModal();
+            focusPrimaryInput();
         });
     });
 
-    // Close button inside the dialog.
     dialog.querySelectorAll<HTMLElement>('[data-close-login-dialog]').forEach((btn) => {
         btn.addEventListener('click', () => dialog.close());
     });
 
-    // Close on backdrop click (click outside the dialog box).
-    dialog.addEventListener('click', (e) => {
-        // The dialog element itself fills the viewport; the inner box is a child.
-        // If the click target is the <dialog> element (i.e., the backdrop area), close it.
-        if (e.target === dialog) {
-            dialog.close();
-        }
+    let pointerDownOnBackdrop = false;
+    dialog.addEventListener('pointerdown', (e) => {
+        pointerDownOnBackdrop = e.target === dialog;
     });
 
-    // ==== Open dialog when clicking elements with the 'showlogin' class. ====
-    // An unsuccessful registration with an already existing email triggers an error notice
-    // with a 'click here to login' link, so we need to handle that case as well.
-    document.addEventListener('click', (e) => {
-        const showLogin = e.target instanceof Element && e.target.closest('a.showlogin');
-        if (showLogin) {
-            e.preventDefault();
-            e.stopPropagation();
-            if (!dialog.open) dialog.showModal();
+    dialog.addEventListener('click', (e) => {
+        if (pointerDownOnBackdrop && e.target === dialog) {
+            dialog.close();
         }
-    }, true);
+        pointerDownOnBackdrop = false;
+    });
+
+    // Open dialog when clicking "click here to login" inside WooCommerce registration error notices.
+    document.addEventListener(
+        'click',
+        (e) => {
+            const showLogin = e.target instanceof Element && e.target.closest('a.showlogin');
+            if (showLogin) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!dialog.open) {
+                    dialog.showModal();
+                    focusPrimaryInput();
+                }
+            }
+        },
+        true
+    );
 }
 
 /**
- * Prevent unintentional form submission when the user presses Enter
- * anywhere in the checkout form, except on the coupon input (which is
- * handled by coupon.ts) and submit buttons.
+ * Prevent unintentional form submission when pressing Enter in text inputs
+ * across both checkout and pay-for-order forms (coupon input excluded).
  */
 export function preventEnterSubmit(): void {
-    const form = document.querySelector<HTMLFormElement>('form.woocommerce-checkout');
+    const form = document.querySelector<HTMLFormElement>('form.woocommerce-checkout, form#order_review');
     if (!form) return;
 
     form.addEventListener('keydown', (e) => {
@@ -75,53 +87,67 @@ export function preventEnterSubmit(): void {
         const type = (target as HTMLInputElement).type?.toLowerCase();
 
         const isTextInput =
-            tag === 'input'            
-            && target.id !== 'coupon_code' // Allow Enter on the coupon code input — handled by coupon.ts.
-            && !['submit', 'button', 'image', 'reset', 'checkbox', 'radio'].includes(type)
-            && !target.classList.contains('select2-search__field');
+            tag === 'input' &&
+            target.id !== 'coupon_code' &&
+            !['submit', 'button', 'image', 'reset', 'checkbox', 'radio'].includes(type) &&
+            !target.classList.contains('select2-search__field');
 
-        if (!isTextInput) return;
-        e.preventDefault();
+        if (isTextInput) {
+            e.preventDefault();
+        }
     });
 }
 
 /**
- * Sync the mobile order summary total badge whenever WooCommerce updates
- * the checkout (e.g., after a coupon is applied or shipping is selected).
- *
- * WooCommerce fires the jQuery-based `updated_checkout` event on document.body
- * after every AJAX refresh of the order review table.
+ * Sync the mobile order summary total badge whenever WooCommerce fires `updated_checkout`.
  */
 export function initMobileTotalSync(): void {
     const mobileTotalEl = document.getElementById('checkout-mobile-total');
     if (!mobileTotalEl) return;
 
     const syncTotal = (): void => {
-        // The order total is rendered inside .order-total .woocommerce-Price-amount
-        const totalEl = document.querySelector<HTMLElement>(
-            '.order-total .woocommerce-Price-amount'
-        );
+        const totalEl = document.querySelector<HTMLElement>('#order_review .order-total .woocommerce-Price-amount');
         if (totalEl) {
             mobileTotalEl.innerHTML = totalEl.outerHTML;
         }
     };
 
-    // Listen via jQuery (WooCommerce classic checkout uses jQuery events).
     if (typeof jQuery !== 'undefined') {
-        (jQuery as any)(document.body).on('updated_checkout', syncTotal);
+        jQuery(document.body).on('updated_checkout', syncTotal);
     }
 
-    // Also run once on load to populate the badge immediately.
     syncTotal();
+}
+
+/**
+ * Collapse the Order Summary `<details>` accordion by default on mobile (`< 1024px`)
+ * while keeping it open on desktop (`>= 1024px`) and reopening automatically when
+ * resizing from mobile to desktop.
+ */
+export function initOrderSummaryAccordion(): void {
+    const details = document.querySelector<HTMLDetailsElement>('details.checkout-order-summary-details');
+    if (!details) return;
+
+    const desktopQuery = window.matchMedia('(min-width: 1024px)');
+
+    // Collapsed by default on mobile (< 1024px), open on desktop (>= 1024px).
+    details.open = desktopQuery.matches;
+
+    const ensureOpenOnDesktop = (): void => {
+        if (desktopQuery.matches && !details.open) {
+            details.open = true;
+        }
+    };
+
+    desktopQuery.addEventListener('change', ensureOpenOnDesktop);
+    details.addEventListener('toggle', ensureOpenOnDesktop);
 }
 
 /**
  * Keep top-level checkout notices inside `#checkout-notices-slot`.
  *
- * WooCommerce classic `checkout.js` prepends AJAX notices directly onto
- * `form.checkout`. Watching only direct children (`childList: true`, no
- * `subtree`) relocates those top-level notices into the slot while leaving
- * gateway notices rendered inside `#payment` untouched.
+ * Watches direct children of `form` and notices injected immediately preceding `form`
+ * without hijacking unrelated elements inside `<main>`.
  */
 export function initCheckoutNoticesSlot(): void {
     const form = document.querySelector<HTMLFormElement>('form.checkout, form#order_review');
@@ -129,43 +155,42 @@ export function initCheckoutNoticesSlot(): void {
     if (!form || !slot) return;
 
     const noticeSelector =
-        '.woocommerce-NoticeGroup, .woocommerce-notices-wrapper, .woocommerce-error, .woocommerce-message, .woocommerce-info, .wc-block-components-notice-banner';
+        '.woocommerce-NoticeGroup, .woocommerce-notices-wrapper, .woocommerce-error, .woocommerce-message, .woocommerce-info, .woocommerce-notice, .wc-block-components-notice-banner';
 
-    const moveIfNotice = (node: Node): HTMLElement | null => {
-        if (node instanceof HTMLElement && node !== slot && node.matches(noticeSelector)) {
-            slot.appendChild(node);
-            return node;
+    const moveIfNotice = (node: Node, requirePrecedingForm: boolean): HTMLElement | null => {
+        if (!(node instanceof HTMLElement) || node === slot || !node.matches(noticeSelector)) {
+            return null;
         }
-        return null;
+
+        if (requirePrecedingForm && node.nextElementSibling !== form) {
+            return null;
+        }
+
+        slot.appendChild(node);
+        return node;
     };
 
-    // Relocate any notices already inserted as direct children of form.checkout
-    // or as siblings right next to form.checkout (e.g. WC remove_coupon uses .before()).
-    const observedContainers: HTMLElement[] = [form];
-    if (form.parentElement) {
-        observedContainers.push(form.parentElement);
-    }
-
-    observedContainers.forEach((container) => {
-        Array.from(container.children).forEach((child) => {
-            moveIfNotice(child);
-        });
+    Array.from(form.children).forEach((child) => {
+        moveIfNotice(child, false);
     });
+
+    if (form.previousElementSibling) {
+        moveIfNotice(form.previousElementSibling, true);
+    }
 
     const observer = new MutationObserver((mutations) => {
         let movedNotice: HTMLElement | null = null;
 
         for (const mutation of mutations) {
+            const isParentContainer = mutation.target === form.parentElement;
             for (const node of mutation.addedNodes) {
-                const moved = moveIfNotice(node);
+                const moved = moveIfNotice(node, isParentContainer);
                 if (moved) {
                     movedNotice = moved;
                 }
             }
         }
 
-        // If WooCommerce started scrolling to the old top-of-form position,
-        // redirect the scroll animation to the relocated notice inside the slot.
         if (movedNotice && typeof jQuery !== 'undefined' && typeof jQuery.scroll_to_notices === 'function') {
             const $scrollTarget = jQuery('html, body');
             if ($scrollTarget.is(':animated')) {
@@ -175,9 +200,10 @@ export function initCheckoutNoticesSlot(): void {
         }
     });
 
-    observedContainers.forEach((container) => {
-        observer.observe(container, { childList: true });
-    });
+    observer.observe(form, { childList: true });
+    if (form.parentElement) {
+        observer.observe(form.parentElement, { childList: true });
+    }
 }
 
 /**
@@ -212,7 +238,7 @@ export function initAddressLayoutSync(): void {
 }
 
 /**
- * Sync the `#order_comments` textarea disabled state with the `#order-notes` checkbox
+ * Sync the optional `#order_comments` textarea disabled state with the `#order-notes` checkbox
  * so unchecked/hidden notes are not submitted while preserving typed text if re-checked.
  */
 export function initOrderNotesToggle(): void {

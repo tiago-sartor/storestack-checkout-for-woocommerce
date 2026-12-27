@@ -24,7 +24,7 @@ $shipping_total = $include_taxes ? (float) WC()->cart->get_shipping_total() + (f
 
 <div class="woocommerce-shipping-totals shipping flex flex-col">
 
-	<div class="flex items-center justify-between">
+	<div class="flex items-center justify-between gap-3">
 		<?php echo wp_kses_post( $package_name ); ?>
 		<?php if ( 1 < count( $available_methods ) ) : /* Output only if we have 2 or more methods available */ ?>
 			<span class="font-medium whitespace-nowrap">
@@ -89,10 +89,6 @@ $shipping_total = $include_taxes ? (float) WC()->cart->get_shipping_total() + (f
 
 		<?php if ( $show_package_details ) : ?>
 			<?php echo '<p class="woocommerce-shipping-contents"><small>' . esc_html( $package_details ) . '</small></p>'; ?>
-		<?php endif; ?>
-
-		<?php if ( $show_shipping_calculator ) : ?>
-			<?php woocommerce_shipping_calculator( $calculator_text ); ?>
 		<?php endif; ?>
 	</div>
 </div>

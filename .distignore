@@ -11,3 +11,5 @@ vendor/
 composer*
 phpstan*
 phpcs.xml
+
+skills-lock.json

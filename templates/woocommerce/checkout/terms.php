@@ -46,13 +46,12 @@ if ( apply_filters( 'woocommerce_checkout_show_terms', true ) && function_exists
 			<p class="form-row validate-required mt-3">
 				<label class="woocommerce-form__label woocommerce-form__label-for-checkbox checkbox inline-flex cursor-pointer items-center gap-2 font-medium leading-normal select-none hover:text-neutral-900">
 					<input
+						id="terms"
+						name="terms"
 						type="checkbox"
 						class="woocommerce-form__input woocommerce-form__input-checkbox input-checkbox size-3.5 border-neutral-300 accent-(--sscfw-accent-color) cursor-pointer"
-						name="terms"
-						<?php
-						checked( apply_filters( 'woocommerce_terms_is_checked_default', isset( $_POST['terms'] ) ), true ); // phpcs:ignore WordPress.Security.NonceVerification.Missing 
-						?>
-						id="terms" />
+						<?php checked( apply_filters( 'woocommerce_terms_is_checked_default', isset( $_POST['terms'] ) ), true ); // phpcs:ignore WordPress.Security.NonceVerification.Missing ?>
+                        aria-required="true" />
 					<span class="woocommerce-terms-and-conditions-checkbox-text">
 						<?php wc_terms_and_conditions_checkbox_text(); ?>
 						<abbr class="required text-red-600 no-underline" title="<?php esc_attr_e( 'required', 'storestack-checkout-for-woocommerce' ); ?>">*</abbr>

@@ -1,10 +1,13 @@
 parameters:
   level: 8
+  treatPhpDocTypesAsCertain: false
   paths:
     - includes/
     - storestack-checkout.php # Main plugin file
   bootstrapFiles:
     - phpstan-bootstrap.php
+  dynamicConstantNames:
+    - WC_VERSION
   scanFiles:
     - vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
     - vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php

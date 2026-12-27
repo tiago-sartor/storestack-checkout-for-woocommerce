@@ -199,6 +199,86 @@ class Helpers {
 	}
 
 	/**
+	 * Retrieve Brazilian Market client-side validation flags when the companion plugin is active.
+	 *
+	 * Respects merchant settings (`validate_cpf`, `validate_cnpj`, `only_brazil`) and the
+	 * `wcbcf_disable_checkout_validation` filter so client validation stays aligned with server rules.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @return array{enabled: bool, validateCpf: bool, validateCnpj: bool, onlyBrazil: bool}
+	 */
+	public static function get_brazilian_validation_config(): array {
+		if ( ! class_exists( 'Extra_Checkout_Fields_For_Brazil' ) ) {
+			return array(
+				'enabled'      => false,
+				'validateCpf'  => false,
+				'validateCnpj' => false,
+				'onlyBrazil'   => true,
+			);
+		}
+
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Third-party Brazilian Market hook.
+		$disabled = (bool) apply_filters( 'wcbcf_disable_checkout_validation', false );
+		$settings = get_option( 'wcbcf_settings', array() );
+		if ( ! is_array( $settings ) ) {
+			$settings = array();
+		}
+
+		return array(
+			'enabled'      => ! $disabled,
+			'validateCpf'  => ! $disabled && isset( $settings['validate_cpf'] ),
+			'validateCnpj' => ! $disabled && isset( $settings['validate_cnpj'] ),
+			'onlyBrazil'   => isset( $settings['only_brazil'] ),
+		);
+	}
+
+	/**
+	 * Retrieve Brazilian Market customer document fields (CPF, RG, CNPJ, IE, Birthdate, Gender)
+	 * for display inside StoreStack's unified customer details table.
+	 *
+	 * Excludes Cell Phone because StoreStack renders mobile and landline phones in dedicated rows.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param \WC_Order $order WooCommerce order instance.
+	 * @return list<array{label: string, value: string}> Label/value pairs for non-empty Brazilian fields.
+	 */
+	public static function get_order_brazilian_customer_fields( \WC_Order $order ): array {
+		$callback = array( 'Extra_Checkout_Fields_For_Brazil_Order_Details', 'get_fields' );
+		if ( ! is_callable( $callback ) ) {
+			return array();
+		}
+
+		$raw_fields = call_user_func( $callback, $order );
+		if ( ! is_array( $raw_fields ) ) {
+			return array();
+		}
+
+		$fields = array();
+
+		foreach ( $raw_fields as $item ) {
+			if ( ! is_array( $item ) || ! isset( $item['label'], $item['value'] ) || ! is_scalar( $item['label'] ) || ! is_scalar( $item['value'] ) ) {
+				continue;
+			}
+
+			$label = trim( (string) $item['label'] );
+			$value = trim( (string) $item['value'] );
+
+			if ( '' === $label || '' === $value ) {
+				continue;
+			}
+
+			$fields[] = array(
+				'label' => $label,
+				'value' => $value,
+			);
+		}
+
+		return $fields;
+	}
+
+	/**
 	 * Sanitize a hex color value, falling back to a default when empty or invalid.
 	 *
 	 * @param string $color         Raw color string.
@@ -236,6 +316,35 @@ class Helpers {
 		}
 
 		return $default_value;
+	}
+
+	/**
+	 * Convert a CSS radius dimension string (e.g. '8px', '0.5rem', '9999px') into an integer pixel value.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $dimension  Sanitized CSS dimension string.
+	 * @param int    $default_px Fallback pixel value when the dimension cannot be converted.
+	 * @return int Non-negative integer pixel value.
+	 */
+	public static function parse_radius_px( string $dimension, int $default_px = 8 ): int {
+		$dimension = strtolower( trim( $dimension ) );
+		if ( '' === $dimension ) {
+			return max( 0, $default_px );
+		}
+
+		if ( 1 === preg_match( '/^([0-9]+(?:\.[0-9]+)?)(px|rem|em)?$/', $dimension, $matches ) ) {
+			$value = (float) $matches[1];
+			$unit  = $matches[2] ?? 'px';
+
+			if ( 'rem' === $unit || 'em' === $unit ) {
+				$value *= 16.0;
+			}
+
+			return max( 0, (int) round( $value ) );
+		}
+
+		return max( 0, $default_px );
 	}
 
 	/**

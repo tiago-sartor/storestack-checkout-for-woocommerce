@@ -4,7 +4,7 @@
  *
  * @see     https://woocommerce.com/document/template-structure/
  * @package WooCommerce\Templates
- * @version 10.9.0
+ * @version 11.4.0
  */
 
 declare(strict_types=1);
@@ -23,7 +23,10 @@ if ( ! wp_doing_ajax() ) {
 		</h2>
 
 		<!-- Unified Payment Methods Container -->
-		<ul class="wc_payment_methods payment_methods methods rounded-xl border border-neutral-300 divide-y divide-neutral-200 bg-white shadow-2xs" aria-label="<?php esc_attr_e( 'Payment methods', 'storestack-checkout-for-woocommerce' ); ?>">
+		<ul
+			class="wc_payment_methods payment_methods methods overflow-clip rounded-xl border border-neutral-300 divide-y divide-neutral-200 bg-white shadow-2xs"
+			aria-label="<?php esc_attr_e( 'Payment methods', 'storestack-checkout-for-woocommerce' ); ?>"
+			data-preselected="<?php echo esc_attr( ( $has_chosen_gateway ?? true ) ? 'yes' : 'no' ); ?>">
 			<?php
 			if ( ! empty( $available_gateways ) ) {
 				foreach ( $available_gateways as $gateway ) {
@@ -59,7 +62,7 @@ if ( ! wp_doing_ajax() ) {
 				class="storestack-checkout-return-to-cart mr-1.5 flex w-full items-center justify-center gap-1.5 py-2.5 text-center text-[13px] font-medium transition-colors sm:w-auto sm:justify-start sm:text-left"
 				href="<?php echo esc_url( wc_get_cart_url() ); ?>"
 				role="button">
-				<svg class="size-4 text-neutral-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+				<svg class="size-4 text-neutral-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
 					<path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
 				</svg>
 				<span><?php esc_html_e( 'Return to cart', 'storestack-checkout-for-woocommerce' ); ?></span>
@@ -77,7 +80,7 @@ if ( ! wp_doing_ajax() ) {
 				</button>
 			<?php
 			$place_order_btn = ob_get_clean();
-            echo apply_filters( 'woocommerce_order_button_html', $place_order_btn ); // @codingStandardsIgnoreLine
+			echo apply_filters( 'woocommerce_order_button_html', $place_order_btn ); // @codingStandardsIgnoreLine
 			?>
 		</div>
 		
